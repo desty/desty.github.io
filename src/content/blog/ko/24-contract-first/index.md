@@ -65,7 +65,7 @@ Apiiro가 Fortune 50 기업의 수만 개 repo, 수천 명 개발자의 작업�
 
 핵심 변화 한 줄. **"BE 구현 후 FE 연동"에서 "Contract 합의 후 BE/FE 병렬 개발"로.** FE가 BE를 기다리지 않는다.
 
-실제로 박아두면 효과 보는 표준은 몇 개로 좁혀진다. 전부 "AI가 흐릿하게 추론할 자리"를 없애는 것들이다.
+실제로 고정해 두면 효과 보는 표준은 몇 개로 좁혀진다. 전부 "AI가 흐릿하게 추론할 자리"를 없애는 것들이다.
 
 - **Nullable을 명시한다.** AI 환경에서 가장 자주 사고 나는 자리다. optional과 nullable을 구분하고, 빈 문자열과 null의 의미를 구분하고, 빈 목록은 null이 아니라 `[]`로 내린다.
 - **에러 응답 구조를 통일한다.** 프레임워크가 Kotlin Spring이든 Python FastAPI든, `code`·`message`·`traceId`를 담는 같은 형태로. 공통 에러 코드(VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, INTERNAL_ERROR)를 표준화한다.

@@ -29,11 +29,11 @@ draft: false
 
 | 모델 | 정식 출시일 | 11월 30일까지 (할인가) | 12월 1일 이후 정가 (입력 / 캐시 읽기 / 출력, 1M당) | 기본 `thinking_level` | 무료 등급 및 AI Pro 지원 |
 |---|---|---|---|---|---|
-| **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) | 11월 12일 | 할인 없음 (고정가) | **$1.50 / $0.075 / $7.50** | `high` | API 무료 등급(속도 제한) 있음, AI Pro 기본 포함 |
-| **Gemini 4 Neon** (`gemini-4-neon`) | 11월 18일 | 할인 없음 (고정가) | **$3.00 / $0.15 / $15.00** (Batch는 절반) | `high` | API 유료 전용, AI Pro 주력 모델 |
-| **Gemini 4 Argon** (`gemini-4-argon`) | 10월 13일 | $2.00 / $0.10 / $10.00 | **$4.00 / $0.20 / $20.00** | `medium` | API 유료 전용, 앱 선택 메뉴에서 Neon으로 순차 교체 중 |
-| **Gemini 4 Carbon** (`gemini-4-carbon`) | 11월 10일 | $2.00 / $0.10 / $10.00 | **$4.00 / $0.20 / $20.00** | `high` | API 유료 전용, Gemini 앱은 AI Ultra 전용 / Antigravity는 Pro도 접근 가능 |
-| *(참고) Gemini 3.8 Flash* | 9월 2일 | $0.75 / $0.075 / $3.75 (12월 말까지) | **1월 1일부터 $1.50 / $0.15 / $7.50** | `medium` | 3.7 Flash 자동 전환 대상 |
+| Gemini 4 Hydrogen (`gemini-4-hydrogen`) | 11월 12일 | 할인 없음 (고정가) | $1.50 / $0.075 / $7.50 | `high` | API 무료 등급(속도 제한) 있음, AI Pro 기본 포함 |
+| Gemini 4 Neon (`gemini-4-neon`) | 11월 18일 | 할인 없음 (고정가) | $3.00 / $0.15 / $15.00 (Batch는 절반) | `high` | API 유료 전용, AI Pro 주력 모델 |
+| Gemini 4 Argon (`gemini-4-argon`) | 10월 13일 | $2.00 / $0.10 / $10.00 | $4.00 / $0.20 / $20.00 | `medium` | API 유료 전용, 앱 선택 메뉴에서 Neon으로 순차 교체 중 |
+| Gemini 4 Carbon (`gemini-4-carbon`) | 11월 10일 | $2.00 / $0.10 / $10.00 | $4.00 / $0.20 / $20.00 | `high` | API 유료 전용, Gemini 앱은 AI Ultra 전용 / Antigravity는 Pro도 접근 가능 |
+| (참고) Gemini 3.8 Flash | 9월 2일 | $0.75 / $0.075 / $3.75 (12월 말까지) | 1월 1일부터 $1.50 / $0.15 / $7.50 | `medium` | 3.7 Flash 자동 전환 대상 |
 
 요금표에서 확인할 수 있는 변화는 두 가지다.
 
@@ -49,19 +49,19 @@ draft: false
 
 | 모델 및 `thinking_level` | AA 지능 지수 | 작업당 평균 비용 | 비고 |
 |---|---|---|---|
-| **Hydrogen `low`** | 약 27 | **$0.29** | 과제당 평균 1.3분, 단순 분류·라우팅용 |
-| *(참고) Gemini 3.8 Flash `high`* | 41 | $1.24 (1월 정가 시 **$2.48**) | #83 기준 |
-| **Hydrogen `medium`** | 약 41 | (공개 전, $0.6~$0.9 추정) | 3.8 Flash `high`와 같은 점수대 |
-| **Neon `low`** | 44 | **$0.75** | |
-| **Hydrogen `high`** (기본값) | **51** | **$1.87** | 초당 165~170토큰 |
-| **Argon `high`** | **53** | 11월 $1.99 → **12월 정가 $3.98** | #83 기준, 환각률 15% |
-| **Hydrogen `xhigh`** | **54** | **$3.16** | Argon `high`보다 1점 높고 비용은 낮음 |
-| **Neon `medium`** | **55** | **$1.90** | Argon보다 2점 높고 정가 기준 절반 가격 |
-| **Neon `high`** (기본값) | **60** | **$3.74** | Carbon `high`와 동점, 정가 Argon보다 저렴 |
-| **Carbon `medium`** | (약 58~59) | **$6.59** | Carbon 중에서는 가장 비용이 낮음 |
-| **Carbon `low`** | — | **$7.19** | |
-| **Carbon `high`** | **60** | **$7.76** | 장시간 추론으로 토큰 소모가 큼 |
-| **Neon `xhigh`** | **61 ~ 62** | **$6.44 ~ $6.86** | Google 모델 중 최고점, Carbon보다 저렴하고 빠름 |
+| Hydrogen `low` | 약 27 | $0.29 | 과제당 평균 1.3분, 단순 분류·라우팅용 |
+| (참고) Gemini 3.8 Flash `high` | 41 | $1.24 (1월 정가 시 $2.48) | #83 기준 |
+| Hydrogen `medium` | 약 41 | (공개 전, $0.6~$0.9 추정) | 3.8 Flash `high`와 같은 점수대 |
+| Neon `low` | 44 | $0.75 | |
+| Hydrogen `high` (기본값) | 51 | $1.87 | 초당 165~170토큰 |
+| Argon `high` | 53 | 11월 $1.99 → 12월 정가 $3.98 | #83 기준, 환각률 15% |
+| Hydrogen `xhigh` | 54 | $3.16 | Argon `high`보다 1점 높고 비용은 낮음 |
+| Neon `medium` | 55 | $1.90 | Argon보다 2점 높고 정가 기준 절반 가격 |
+| Neon `high` (기본값) | 60 | $3.74 | Carbon `high`와 동점, 정가 Argon보다 저렴 |
+| Carbon `medium` | (약 58~59) | $6.59 | Carbon 중에서는 가장 비용이 낮음 |
+| Carbon `low` | - | $7.19 | |
+| Carbon `high` | 60 | $7.76 | 장시간 추론으로 토큰 소모가 큼 |
+| Neon `xhigh` | 61 ~ 62 | $6.44 ~ $6.86 | Google 모델 중 최고점, Carbon보다 저렴하고 빠름 |
 
 이 표에서는 등급 순서와 실제 성적이 뒤집히는 지점이 두 군데 있다.
 
@@ -80,13 +80,13 @@ draft: false
 
 DeepMind 모델 카드의 코딩·에이전트 세부 지표를 나란히 놓아도 같은 구도가 보인다.
 
-| 벤치마크 | 분야 | **Hydrogen** | **Argon** | **Carbon** | **Neon** | 타사 비교 기준 (모델 카드 인용) |
+| 벤치마크 | 분야 | Hydrogen | Argon | Carbon | Neon | 타사 비교 기준 (모델 카드 인용) |
 |---|---|---|---|---|---|---|
-| **CursorBench 4.0 / 4.1** | 실제 IDE 코딩 수정 | — | — | **4.0 1위** | **65.4%** (4.1) | Claude Opus 5.5 58.1% (4.1) |
-| **Terminal-Bench 4.0 / 4.1** | 터미널 에이전트 실행 | **57.0%** (4.1) | 57.4% (4.0) | **65.2%** (4.0) | **65.2%** (4.1) | Opus 5.5 65.8%, Sonnet 5.5 63.9% |
-| **AA Coding Agent Index** | Antigravity/CLI 코딩 | — | — | — | **58.6 ~ 59** | 코딩 에이전트 최상위권 |
-| **AutomationBench-AA** | 업무 자동화 루프 | **76.1%** | — | — | — | Sonnet 5.5 71.8%, GPT-6.1 Terra 60.2% |
-| **OSWorld 2.1** (오프라인) | 컴퓨터 화면 조작 | **77.6%** | — | — | — | Sonnet 5.5 83.9%, Haiku 5.5 72.4% |
+| CursorBench 4.0 / 4.1 | 실제 IDE 코딩 수정 | - | - | **4.0 1위** | **65.4%** (4.1) | Claude Opus 5.5 58.1% (4.1) |
+| Terminal-Bench 4.0 / 4.1 | 터미널 에이전트 실행 | 57.0% (4.1) | 57.4% (4.0) | **65.2%** (4.0) | **65.2%** (4.1) | Opus 5.5 65.8%, Sonnet 5.5 63.9% |
+| AA Coding Agent Index | Antigravity/CLI 코딩 | - | - | - | **58.6 ~ 59** | 코딩 에이전트 최상위권 |
+| AutomationBench-AA | 업무 자동화 루프 | **76.1%** | - | - | - | Sonnet 5.5 71.8%, GPT-6.1 Terra 60.2% |
+| OSWorld 2.1 (오프라인) | 컴퓨터 화면 조작 | 77.6% | - | - | - | Sonnet 5.5 83.9%, Haiku 5.5 72.4% |
 
 *(모두 Google DeepMind 모델 카드 및 AA에 공개된 수치다. Terminal-Bench는 4.0과 4.1 버전이 섞여 있으므로 절대 숫자보다 동시대 비교 모델과의 격차로 읽어야 한다.)*
 

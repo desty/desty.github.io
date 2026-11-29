@@ -21,17 +21,17 @@ Instead of revisiting security boundaries or quota limits, this post focuses on 
 
 ---
 
-## 1. Four Labs, Four Different Design Perspectives
+## Four Labs, Four Different Design Perspectives
 
 While all four products give an agent a cloud computer and a browser for background execution, each company designed its bot around a different anchor ecosystem, model backbone, and daily user loop.
 
-| Dimension | Meta **Muse** | OpenAI **Dots** | Anthropic **Claude Duet** | xAI **Grok Bot** |
+| Dimension | Meta Muse | OpenAI Dots | Anthropic Claude Duet | xAI Grok Bot |
 |---|---|---|---|---|
-| **Launch Date** | September 8, 2026 | September 29, 2026 (DevDay) | October 21, 2026 (Research Preview) | August 11, 2026 (Early Beta) |
-| **Model Backbone** | Muse Spark 1.3 | GPT-6 Astra / Terra | Claude Opus 5.5 | Grok 4.6 series |
-| **Core Design Perspective** | Everyday life & commerce assistant tied to messaging, social feeds, and payments | Project operator pairing an inspectable cloud desktop with 4,000+ work apps | Proactive executive partner inheriting Claude memory, skills, and 6,000+ connectors | Multi-bot work crew that learns GUI workflows from a single screen demonstration |
-| **Execution Environment** | Per-user isolated Linux VM (`Muse Secure VM`) + `Stripe Link` virtual cards | Dedicated cloud computer and live visual browser per Dot | Cloud VM + browser + Claude Marketplace plugin ecosystem | One persistent cloud computer per account shared across your roster of bots |
-| **Sweet-Spot Work** | Shopping, bill negotiation, phone reservations, small-business social ops | Bug ticket → repro → tested PR, living launch docs, content repurposing packs | 7 AM inbox/calendar briefs, overdue invoice chases, sales & onboarding packets | Legacy web tools with no API, `Teach a task` demonstrations, Chief-of-Staff bot handoffs |
+| Launch Date | September 8, 2026 | September 29, 2026 (DevDay) | October 21, 2026 (Research Preview) | August 11, 2026 (Early Beta) |
+| Model Backbone | Muse Spark 1.3 | GPT-6 Astra / Terra | Claude Opus 5.5 | Grok 4.6 series |
+| Core Design Perspective | Everyday life & commerce assistant tied to messaging, social feeds, and payments | Project operator pairing an inspectable cloud desktop with 4,000+ work apps | Proactive executive partner inheriting Claude memory, skills, and 6,000+ connectors | Multi-bot work crew that learns GUI workflows from a single screen demonstration |
+| Execution Environment | Per-user isolated Linux VM (`Muse Secure VM`) + `Stripe Link` virtual cards | Dedicated cloud computer and live visual browser per Dot | Cloud VM + browser + Claude Marketplace plugin ecosystem | One persistent cloud computer per account shared across your roster of bots |
+| Sweet-Spot Work | Shopping, bill negotiation, phone reservations, small-business social ops | Bug ticket → repro → tested PR, living launch docs, content repurposing packs | 7 AM inbox/calendar briefs, overdue invoice chases, sales & onboarding packets | Legacy web tools with no API, `Teach a task` demonstrations, Chief-of-Staff bot handoffs |
 
 Looking at what each company chose to optimize explains why users gravitate toward different bots for different jobs:
 
@@ -42,7 +42,7 @@ Looking at what each company chose to optimize explains why users gravitate towa
 
 ---
 
-## 2. How Users Are Actually Getting Help: Standout Real-World Workflows
+## How Users Are Actually Getting Help: Real-World Workflows
 
 In a traditional chat window, the human still does the orchestration: you check five apps, notice a problem, copy the context into a prompt, and copy the AI's output back into the target app. Across the most impressive real-world use cases for always-on bots, **the act of patrolling apps, preparing the intermediate work, and queuing the final step** has moved to the bot.
 
@@ -85,7 +85,7 @@ Grok Bot stands out where APIs do not exist and multiple specialized bots need t
 
 ---
 
-## 3. What to Change When Moving from Chatbots to Always-On Bots
+## What to Change When Moving from Chatbots to Always-On Bots
 
 Turning these examples into a reliable daily setup requires changing three habits carried over from conversational chatbots.
 
@@ -123,7 +123,7 @@ Start by delegating **one narrow, repeatable workflow that currently costs you 3
 
 ---
 
-## 4. Where Always-On Bots Go Next
+## Where Always-On Bots Go Next
 
 Watching how people use this first wave of persistent cloud bots makes the next three shifts in software easy to see.
 
