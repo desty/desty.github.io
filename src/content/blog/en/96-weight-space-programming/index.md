@@ -24,7 +24,7 @@ Within two weeks, three independent audit and evaluation papers ([arXiv:2611.080
 
 ---
 
-## How the 0.016% Weight Surgery on Qwen3.5-0.8B Actually Worked
+## How the 0.016% Weight Edit on Qwen3.5-0.8B Actually Worked
 
 A summary like "an LLM edited 0.016% of another LLM's weights and raised its math score sixfold" makes it sound as if the larger model wrote new mathematical knowledge directly into the smaller model's parameters. Reading the original Experiment 8 logs ([`RikiyaT/lm_understand-logs`](https://github.com/RikiyaT/lm_understand-logs)) alongside the follow-up analyses reveals a much narrower, more mechanical process.
 
