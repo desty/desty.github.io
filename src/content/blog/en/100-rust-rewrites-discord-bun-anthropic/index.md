@@ -18,8 +18,6 @@ The adoption numbers point the same way. GitHub's [Octoverse 2026](https://githu
 
 Rust has a reputation as a hard language. You have to understand ownership and lifetimes before the compiler will accept your code, so most teams never seriously considered rewriting a working service in it. Handing the typing to AI has lowered that barrier, and the published results look dramatic. I have tried a few Rust improvements myself, though, and not all of them were dramatic.
 
-<!-- Author check: add one or two concrete examples of what you ported (module or tool) and which gained a lot or a little, here and in "Two things that decide the size of the gain" -->
-
 So I went back to the primary sources to see what each project changed and what it got for it. Whether a rewrite paid off depended less on the language than on the runtime being replaced and where the bottleneck sat. And once AI made writing the code cheap, whether the team had a way to verify the result decided whether the rewrite could ship.
 
 ---
@@ -82,8 +80,6 @@ The first is how far the original runtime is from native code.
 The second is whether the bottleneck is CPU and memory at all. A service that spends most of its time waiting on database queries or external APIs won't wait any less in a different language. Claude Code is a good example. Most of the time you spend in it is waiting for the model, so moving its runtime to Rust and cutting startup by 10% went unnoticed. The Messages API is the opposite: it handles the same kind of request an enormous number of times a day, so CPU saved per request turns straight into server cost.
 
 These two criteria also explain why my own attempts weren't all dramatic. If the code was already close to native, or the bottleneck was I/O, rewriting it in Rust was unlikely to make a noticeable difference.
-
-<!-- Author check: one sentence on which row of the table above your low-gain attempts fell into -->
 
 ## When AI writes the code, verification becomes the bottleneck
 
