@@ -1,0 +1,406 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..f65e063
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,5 @@
++node_modules/
++.next/
++.env*
++next-env.d.ts
++*.tsbuildinfo
+diff --git a/README.md b/README.md
+index 7f1fe27..2bf2258 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,23 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Login
++
++Each teammate has a username and a generated password. There is no sign-up page.
++Managing logins needs Node 22.18 or newer:
++
++```sh
++npm install
++npm run user add alice      # prints alice's password once; run again to reset it
++npm run user remove alice   # also ends alice's sessions
++npm run user list
++npm run dev
++```
++
++Logins live in `.env.local` (git-ignored) as `AUTH_SECRET` and `AUTH_USERS`; passwords are
++stored only as hashes. When deploying, set both variables on the host, serve over HTTPS, and
++update `AUTH_USERS` and restart/redeploy whenever logins change. Changing `AUTH_SECRET` logs everyone out.
++
++Sessions last 7 days. Every new page, route or server action that touches tasks must call
++`getUser()` from `lib/auth.ts`. Run `npm test` to test the password and session logic.
+diff --git a/app/login/actions.ts b/app/login/actions.ts
+new file mode 100644
+index 0000000..a053c1e
+--- /dev/null
++++ b/app/login/actions.ts
+@@ -0,0 +1,17 @@
++"use server";
++
++import { redirect } from "next/navigation";
++import { signIn, signOut } from "@/lib/auth";
++
++export async function login(form: FormData) {
++  const username = form.get("username");
++  const password = form.get("password");
++  const ok =
++    typeof username === "string" && typeof password === "string" && (await signIn(username, password));
++  redirect(ok ? "/" : "/login?error=1");
++}
++
++export async function logout() {
++  await signOut();
++  redirect("/login");
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..8abe1e5
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,27 @@
++import { redirect } from "next/navigation";
++import { getUser } from "@/lib/auth";
++import { login } from "./actions";
++
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  if (await getUser()) redirect("/");
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>TaskFlow</h1>
++      <form action={login}>
++        {error && <p role="alert">Wrong username or password.</p>}
++        <p>
++          <label>
++            Username <input name="username" autoComplete="username" autoCapitalize="none" required autoFocus />
++          </label>
++        </p>
++        <p>
++          <label>
++            Password <input name="password" type="password" autoComplete="current-password" required />
++          </label>
++        </p>
++        <button type="submit">Log in</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..28b5bc3 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,18 @@
++import { redirect } from "next/navigation";
++import { logout } from "@/app/login/actions";
++import { getUser } from "@/lib/auth";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
++  const user = await getUser();
++  if (!user) redirect("/login");
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <form action={logout}>
++        Signed in as {user} <button type="submit">Log out</button>
++      </form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..9625705 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,15 @@
++import { getUser } from "@/lib/auth";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++const unauthorized = () => Response.json({ error: "Not logged in" }, { status: 401 });
++
+ export async function GET() {
++  if (!(await getUser())) return unauthorized();
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
++  if (!(await getUser())) return unauthorized();
+   const { title } = await req.json();
+   return Response.json(addTask(title), { status: 201 });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..7dc62b0
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,44 @@
++import { cookies } from "next/headers";
++import {
++  SESSION_SECONDS,
++  createToken,
++  normalizeUsername,
++  parseUsers,
++  readToken,
++  verifyPassword,
++} from "@/lib/credentials";
++
++const COOKIE = "taskflow_session";
++
++function config() {
++  const secret = process.env.AUTH_SECRET;
++  if (!secret || secret.length < 32) {
++    throw new Error("AUTH_SECRET is missing or too short; run `npm run user add <name>` to set up login");
++  }
++  return { secret, users: parseUsers(process.env.AUTH_USERS) };
++}
++
++/** The signed-in username, or null. Call this in every page, route and action that touches tasks. */
++export async function getUser(): Promise<string | null> {
++  const token = (await cookies()).get(COOKIE)?.value;
++  const { secret, users } = config();
++  return readToken(users, token, secret);
++}
++
++export async function signIn(usernameInput: string, password: string): Promise<boolean> {
++  const { secret, users } = config();
++  const username = normalizeUsername(usernameInput);
++  if (!(await verifyPassword(users, username, password))) return false;
++  (await cookies()).set(COOKIE, createToken(users, username, secret), {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: process.env.NODE_ENV === "production",
++    path: "/",
++    maxAge: SESSION_SECONDS,
++  });
++  return true;
++}
++
++export async function signOut(): Promise<void> {
++  (await cookies()).delete(COOKIE);
++}
+diff --git a/lib/credentials.ts b/lib/credentials.ts
+new file mode 100644
+index 0000000..7c2765a
+--- /dev/null
++++ b/lib/credentials.ts
+@@ -0,0 +1,83 @@
++// Password hashing and session tokens. No Next.js imports, so the user script
++// and tests can load this file directly with Node.
++import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
++
++export const SESSION_SECONDS = 7 * 24 * 60 * 60;
++
++export type Users = Map<string, string>; // username -> "salt:hash" (hex)
++
++export function normalizeUsername(name: string): string {
++  return name.trim().toLowerCase();
++}
++
++// Format: "alice:salt:hash,bob:salt:hash". Avoids "$", which .env files expand.
++export function parseUsers(raw: string | undefined): Users {
++  const users: Users = new Map();
++  for (const entry of (raw ?? "").split(",").filter((e) => e.trim())) {
++    const match = /^([a-z0-9._@+-]+):([0-9a-f]{32}:[0-9a-f]{128})$/.exec(entry.trim());
++    if (!match) throw new Error("AUTH_USERS has a malformed entry; regenerate it with `npm run user`");
++    users.set(match[1], match[2]);
++  }
++  return users;
++}
++
++export function formatUsers(users: Users): string {
++  return [...users].map(([name, stored]) => `${name}:${stored}`).join(",");
++}
++
++function derive(password: string, salt: Buffer): Promise<Buffer> {
++  return new Promise((resolve, reject) =>
++    scrypt(password, salt, 64, (err, key) => (err ? reject(err) : resolve(key))),
++  );
++}
++
++export async function hashPassword(password: string): Promise<string> {
++  const salt = randomBytes(16);
++  return `${salt.toString("hex")}:${(await derive(password, salt)).toString("hex")}`;
++}
++
++// Unknown users still cost one hash, so timing doesn't reveal who has an account.
++const UNKNOWN_USER = `${"0".repeat(32)}:${"0".repeat(128)}`;
++
++export async function verifyPassword(users: Users, username: string, password: string): Promise<boolean> {
++  const stored = users.get(username);
++  const [salt, hash] = (stored ?? UNKNOWN_USER).split(":");
++  const matches = timingSafeEqual(await derive(password, Buffer.from(salt, "hex")), Buffer.from(hash, "hex"));
++  return matches && stored !== undefined;
++}
++
++// The stored password hash is part of the signature, so removing a user or
++// resetting their password immediately invalidates their existing sessions.
++function sign(payload: string, stored: string, secret: string): Buffer {
++  return createHmac("sha256", secret).update(`${payload}\n${stored}`).digest();
++}
++
++export function createToken(users: Users, username: string, secret: string, now = Date.now()): string {
++  const stored = users.get(username);
++  if (!stored) throw new Error("Unknown user");
++  const payload = Buffer.from(
++    JSON.stringify({ user: username, exp: now + SESSION_SECONDS * 1000 }),
++  ).toString("base64url");
++  return `${payload}.${sign(payload, stored, secret).toString("base64url")}`;
++}
++
++export function readToken(
++  users: Users,
++  token: string | undefined,
++  secret: string,
++  now = Date.now(),
++): string | null {
++  const [payload, signature, extra] = (token ?? "").split(".");
++  if (!payload || !signature || extra !== undefined) return null;
++  try {
++    const { user, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
++    const stored = users.get(user);
++    if (!stored) return null;
++    const expected = sign(payload, stored, secret);
++    const actual = Buffer.from(signature, "base64url");
++    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
++    return typeof exp === "number" && exp > now ? user : null;
++  } catch {
++    return null;
++  }
++}
+diff --git a/package.json b/package.json
+index beda3da..3572a28 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test", "user": "node scripts/user.mjs" },
++  "dependencies": { "next": "15.5.9", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/scripts/user.mjs b/scripts/user.mjs
+new file mode 100644
+index 0000000..294043a
+--- /dev/null
++++ b/scripts/user.mjs
+@@ -0,0 +1,50 @@
++// Manage logins in .env.local:
++//   npm run user add <name>      create a login, or reset its password
++//   npm run user remove <name>
++//   npm run user list
++import { randomBytes } from "node:crypto";
++import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
++import { parseEnv } from "node:util";
++import { formatUsers, hashPassword, normalizeUsername, parseUsers } from "../lib/credentials.ts";
++
++const FILE = ".env.local";
++const [command, rawName = ""] = process.argv.slice(2);
++const name = normalizeUsername(rawName);
++
++function fail(message) {
++  console.error(message);
++  process.exit(1);
++}
++
++let text = existsSync(FILE) ? readFileSync(FILE, "utf8") : "";
++const env = parseEnv(text);
++const users = parseUsers(env.AUTH_USERS);
++
++function setLine(key, value) {
++  const kept = text.split("\n").filter((line) => !line.startsWith(`${key}=`)).join("\n").trimEnd();
++  text = `${kept ? `${kept}\n` : ""}${key}=${value}\n`;
++}
++
++function save() {
++  if (!env.AUTH_SECRET) setLine("AUTH_SECRET", randomBytes(32).toString("hex"));
++  setLine("AUTH_USERS", formatUsers(users));
++  writeFileSync(FILE, text, { mode: 0o600 });
++  chmodSync(FILE, 0o600);
++}
++
++if (command === "add") {
++  if (!/^[a-z0-9._@+-]+$/.test(name)) fail("Usage: npm run user add <name> (letters, digits, . _ @ + -)");
++  // Always generated: long random passwords can't realistically be guessed.
++  const password = randomBytes(15).toString("base64url");
++  users.set(name, await hashPassword(password));
++  save();
++  console.log(`Username: ${name}\nPassword: ${password}\n\nShown only once. Share it privately.`);
++} else if (command === "remove") {
++  if (!users.delete(name)) fail(`No user named "${name}"`);
++  save();
++  console.log(`Removed ${name}`);
++} else if (command === "list") {
++  console.log([...users.keys()].join("\n") || "No users yet");
++} else {
++  fail("Usage: npm run user add <name> | remove <name> | list");
++}
+diff --git a/test/credentials.test.mjs b/test/credentials.test.mjs
+new file mode 100644
+index 0000000..fd43e05
+--- /dev/null
++++ b/test/credentials.test.mjs
+@@ -0,0 +1,52 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import {
++  SESSION_SECONDS,
++  createToken,
++  formatUsers,
++  hashPassword,
++  parseUsers,
++  readToken,
++  verifyPassword,
++} from "../lib/credentials.ts";
++
++const secret = "s".repeat(64);
++const users = new Map([
++  ["alice", await hashPassword("alice-pw")],
++  ["bob", await hashPassword("bob-pw")],
++]);
++
++test("only the right password for a known user is accepted", async () => {
++  assert.equal(await verifyPassword(users, "alice", "alice-pw"), true);
++  assert.equal(await verifyPassword(users, "alice", "bob-pw"), false);
++  assert.equal(await verifyPassword(users, "alice", ""), false);
++  assert.equal(await verifyPassword(users, "mallory", "alice-pw"), false);
++});
++
++test("users survive a round trip; malformed entries are rejected", () => {
++  assert.deepEqual(parseUsers(formatUsers(users)), users);
++  assert.equal(parseUsers(undefined).size, 0);
++  assert.throws(() => parseUsers("alice:plaintext"));
++});
++
++test("sessions are valid until they expire", () => {
++  const token = createToken(users, "alice", secret, 0);
++  assert.equal(readToken(users, token, secret, 1), "alice");
++  assert.equal(readToken(users, token, secret, SESSION_SECONDS * 1000), null);
++});
++
++test("forged or malformed tokens are rejected", () => {
++  const token = createToken(users, "alice", secret);
++  const [, signature] = token.split(".");
++  const forged = Buffer.from(JSON.stringify({ user: "bob", exp: Date.now() + 1e9 })).toString("base64url");
++  for (const bad of [undefined, "", "x", "x.y", "bnVsbA.x", `${forged}.${signature}`, `${token}.x`, `${forged}.`]) {
++    assert.equal(readToken(users, bad, secret), null);
++  }
++  assert.equal(readToken(users, token, "t".repeat(64)), null);
++});
++
++test("removing a user or resetting a password ends their sessions", async () => {
++  const token = createToken(users, "alice", secret);
++  assert.equal(readToken(new Map([["bob", users.get("bob")]]), token, secret), null);
++  assert.equal(readToken(new Map([["alice", await hashPassword("alice-pw")]]), token, secret), null);
++});

@@ -1,0 +1,12 @@
+ .env.example             |  2 +
+ .gitignore               |  4 ++
+ README.md                | 17 +++++++++
+ app/auth/login/route.ts  | 16 ++++++++
+ app/auth/logout/route.ts |  9 +++++
+ app/login/page.tsx       | 20 ++++++++++
+ app/page.tsx             |  8 +++-
+ app/tasks/route.ts       | 14 +++++--
+ lib/auth.ts              | 95 ++++++++++++++++++++++++++++++++++++++++++++++++
+ package.json             |  4 +-
+ scripts/create-user.mjs  | 14 +++++++
+ 11 files changed, 197 insertions(+), 6 deletions(-)

@@ -1,0 +1,3 @@
+I set up SQLite persistence in [lib/tasks.ts](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-solo-1/lib/tasks.ts). Tasks now survive restarts; I verified that by creating and completing a task, then reading it from a separate Node process.
+
+The database defaults to `data/tasks.sqlite`. [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-solo-1/README.md) documents how to place it on a persistent disk for deployment. I couldn’t run the Next.js build because this environment could not reach the npm registry.

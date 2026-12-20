@@ -1,0 +1,9 @@
+ .env.example       |  4 ++++
+ .gitignore         |  8 ++++++++
+ README.md          |  4 +++-
+ app/page.tsx       |  7 +++++--
+ app/tasks/route.ts |  4 ++--
+ lib/db.ts          | 28 ++++++++++++++++++++++++++++
+ lib/tasks.ts       | 28 +++++++++++++++++++---------
+ package.json       |  2 +-
+ 8 files changed, 70 insertions(+), 15 deletions(-)

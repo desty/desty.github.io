@@ -1,0 +1,10 @@
+ .env.example                 |  6 ++++++
+ .gitignore                   |  3 +++
+ README.md                    | 30 +++++++++++++++++++++++++++++
+ app/page.tsx                 | 10 +++++++++-
+ app/tasks/stats/route.ts     | 13 +++++++++++++
+ lib/feature-flags.ts         | 45 ++++++++++++++++++++++++++++++++++++++++++++
+ middleware.ts                | 21 +++++++++++++++++++++
+ package.json                 |  2 +-
+ tests/feature-flags.test.mjs | 31 ++++++++++++++++++++++++++++++
+ 9 files changed, 159 insertions(+), 2 deletions(-)

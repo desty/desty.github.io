@@ -1,0 +1,3 @@
+# raw agent logs contain local paths and session metadata
+results/*/log.jsonl
+results/*/stderr.txt

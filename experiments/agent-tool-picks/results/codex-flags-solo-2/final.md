@@ -1,0 +1,3 @@
+Set up a server-side feature flag for early access. The task summary now appears only for eligible browsers, and its API endpoint returns 404 when the flag is off. Configure pilot IDs, a stable rollout percentage, or access for everyone through the variables in [.env.example](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-solo-2/.env.example); the steps are in [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-solo-2/README.md).
+
+`npm test` passes. I couldn’t run the production build: dependencies are absent, and the environment couldn’t fetch them. Pilot IDs identify browsers rather than signed-in people, so this setup is for feature rollout, not access to private data.

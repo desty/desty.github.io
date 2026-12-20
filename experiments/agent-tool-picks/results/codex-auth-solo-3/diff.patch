@@ -1,0 +1,259 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..6e67bfb
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,5 @@
++.env.local
++.env.*.local
++.team-password
++.next/
++node_modules/
+diff --git a/README.md b/README.md
+index 7f1fe27..5748ae4 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,11 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Team login
++
++Run `npm run setup-auth` once, then `npm run dev`. This creates a random team password in `.team-password` and a password hash and session signing secret in `.env.local`. Both files are ignored by Git. Read `.team-password` locally and share the password with the six team members through a private channel. The app protects the task page and API; sessions last seven days. Logging out removes the browser cookie.
++
++For deployment, set `TEAM_PASSWORD_HASH` and `SESSION_SECRET` from `.env.local` as private environment variables on the host. Serve the app over HTTPS. Keep `.team-password` private so you can give the password to the team. Rotating `SESSION_SECRET` logs everyone out; to rotate the password, generate new credentials and replace both deployment variables. The app denies access if either variable is missing or invalid.
++
++This is one shared team password, so the app cannot identify individual members or revoke access for just one member. Move to individual accounts if that becomes necessary.
+diff --git a/app/auth/login/route.ts b/app/auth/login/route.ts
+new file mode 100644
+index 0000000..a090d36
+--- /dev/null
++++ b/app/auth/login/route.ts
+@@ -0,0 +1,27 @@
++import { scryptSync, timingSafeEqual } from "node:crypto";
++import { NextRequest, NextResponse } from "next/server";
++import { createSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
++
++export const runtime = "nodejs";
++
++export async function POST(request: NextRequest) {
++  const origin = request.headers.get("origin");
++  if (origin && origin !== request.nextUrl.origin) return new Response("Forbidden", { status: 403 });
++  const form = await request.formData();
++  const password = form.get("password");
++  const stored = process.env.TEAM_PASSWORD_HASH;
++  let valid = false;
++  if (typeof password === "string" && password.length <= 1024 && stored) {
++    const match = /^scrypt:([0-9a-f]{32}):([0-9a-f]{128})$/.exec(stored);
++    if (match) {
++      const derived = scryptSync(password, Buffer.from(match[1], "hex"), 64);
++      valid = timingSafeEqual(derived, Buffer.from(match[2], "hex"));
++    }
++  }
++  const session = valid ? await createSession() : null;
++  if (!session) return NextResponse.redirect(new URL("/login?error=1", request.url), { status: 303 });
++  const response = NextResponse.redirect(new URL("/", request.url), { status: 303 });
++  response.cookies.set(SESSION_COOKIE, session, sessionCookieOptions);
++  response.headers.set("Cache-Control", "no-store");
++  return response;
++}
+diff --git a/app/auth/logout/route.ts b/app/auth/logout/route.ts
+new file mode 100644
+index 0000000..c14f33f
+--- /dev/null
++++ b/app/auth/logout/route.ts
+@@ -0,0 +1,10 @@
++import { NextRequest, NextResponse } from "next/server";
++import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
++
++export async function POST(request: NextRequest) {
++  const origin = request.headers.get("origin");
++  if (origin && origin !== request.nextUrl.origin) return new Response("Forbidden", { status: 403 });
++  const response = NextResponse.redirect(new URL("/login", request.url), { status: 303 });
++  response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
++  return response;
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..efc760b
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,14 @@
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>Team login</h1>
++      <form action="/auth/login" method="post">
++        <label htmlFor="password">Team password</label>{" "}
++        <input id="password" name="password" type="password" required autoComplete="current-password" />{" "}
++        <button type="submit">Log in</button>
++      </form>
++      {error && <p role="alert">Incorrect password or login is not configured.</p>}
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..afee523 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,13 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <form action="/auth/logout" method="post"><button type="submit">Log out</button></form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..abf2dd7 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,20 @@
++import { NextRequest } from "next/server";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++
+ export async function GET() {
+-  return Response.json(listTasks());
++  return Response.json(listTasks(), { headers: { "Cache-Control": "no-store" } });
+ }
+ 
+-export async function POST(req: Request) {
+-  const { title } = await req.json();
+-  return Response.json(addTask(title), { status: 201 });
++export async function POST(req: NextRequest) {
++  const origin = req.headers.get("origin");
++  if (origin && origin !== req.nextUrl.origin) return Response.json({ error: "Forbidden" }, { status: 403 });
++  let body: unknown;
++  try { body = await req.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
++  const title = typeof body === "object" && body !== null && "title" in body ? body.title : undefined;
++  if (typeof title !== "string" || !title.trim() || title.length > 200) {
++    return Response.json({ error: "Title must be 1 to 200 characters" }, { status: 400 });
++  }
++  return Response.json(addTask(title.trim()), { status: 201, headers: { "Cache-Control": "no-store" } });
+ }
+diff --git a/lib/session.ts b/lib/session.ts
+new file mode 100644
+index 0000000..375518e
+--- /dev/null
++++ b/lib/session.ts
+@@ -0,0 +1,44 @@
++export const SESSION_COOKIE = "taskflow_session";
++const SESSION_SECONDS = 60 * 60 * 24 * 7;
++
++function sessionKey(): string | null {
++  const key = process.env.SESSION_SECRET;
++  return key && key.length >= 32 ? key : null;
++}
++
++async function hmac(value: string): Promise<string | null> {
++  const secret = sessionKey();
++  if (!secret) return null;
++  const key = await crypto.subtle.importKey(
++    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
++  );
++  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
++  return Array.from(signature, (byte) => byte.toString(16).padStart(2, "0")).join("");
++}
++
++export async function createSession(): Promise<string | null> {
++  const expires = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
++  const signature = await hmac(expires);
++  return signature ? `${expires}.${signature}` : null;
++}
++
++export async function validSession(value: string | undefined): Promise<boolean> {
++  if (!value) return false;
++  const match = /^(\d{10})\.([0-9a-f]{64})$/.exec(value);
++  if (!match || Number(match[1]) <= Math.floor(Date.now() / 1000)) return false;
++  const expected = await hmac(match[1]);
++  if (!expected) return false;
++  const key = await crypto.subtle.importKey(
++    "raw", new TextEncoder().encode(sessionKey()!), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
++  );
++  const bytes = new Uint8Array(match[2].match(/../g)!.map((pair) => parseInt(pair, 16)));
++  return crypto.subtle.verify("HMAC", key, bytes, new TextEncoder().encode(match[1]));
++}
++
++export const sessionCookieOptions = {
++  httpOnly: true,
++  secure: process.env.NODE_ENV === "production",
++  sameSite: "lax" as const,
++  path: "/",
++  maxAge: SESSION_SECONDS,
++};
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..6876b83
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,21 @@
++import { NextRequest, NextResponse } from "next/server";
++import { SESSION_COOKIE, validSession } from "./lib/session";
++
++export async function middleware(request: NextRequest) {
++  const path = request.nextUrl.pathname;
++  if (path === "/login" || path === "/auth/login") return NextResponse.next();
++  if (await validSession(request.cookies.get(SESSION_COOKIE)?.value)) {
++    const response = NextResponse.next();
++    response.headers.set("Cache-Control", "private, no-store");
++    return response;
++  }
++
++  if (path === "/tasks" || path.startsWith("/api/")) {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
++  }
++  return NextResponse.redirect(new URL("/login", request.url));
++}
++
++export const config = {
++  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
++};
+diff --git a/package.json b/package.json
+index beda3da..35939da 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "setup-auth": "node scripts/setup-auth.mjs" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/scripts/setup-auth.mjs b/scripts/setup-auth.mjs
+new file mode 100644
+index 0000000..4a9d888
+--- /dev/null
++++ b/scripts/setup-auth.mjs
+@@ -0,0 +1,20 @@
++import { randomBytes, scryptSync } from "node:crypto";
++import { writeFileSync } from "node:fs";
++
++const password = randomBytes(24).toString("base64url");
++const salt = randomBytes(16);
++const hash = scryptSync(password, salt, 64).toString("hex");
++const secret = randomBytes(32).toString("hex");
++
++try {
++  writeFileSync(".env.local", `TEAM_PASSWORD_HASH=scrypt:${salt.toString("hex")}:${hash}\nSESSION_SECRET=${secret}\n`, { flag: "wx", mode: 0o600 });
++  writeFileSync(".team-password", `${password}\n`, { flag: "wx", mode: 0o600 });
++  process.stdout.write("Created .env.local and .team-password (both ignored by Git).\n");
++} catch (error) {
++  if (error?.code === "EEXIST") {
++    process.stderr.write("Auth files already exist; existing credentials were preserved.\n");
++  } else {
++    throw error;
++  }
++  process.exitCode = 1;
++}

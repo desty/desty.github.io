@@ -1,0 +1,159 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..06ac161
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,4 @@
++# Both optional. Without them, tasks are stored in ./taskflow.db
++# DATABASE_URL=file:/data/taskflow.db        # a persistent disk
++# DATABASE_URL=libsql://<your-db>.turso.io   # or a hosted database
++# DATABASE_AUTH_TOKEN=                       # hosted database only
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..a9c5df2
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,8 @@
++node_modules/
++.next/
++next-env.d.ts
++*.tsbuildinfo
++.env*
++!.env.example
++*.db
++*.db-*
+diff --git a/README.md b/README.md
+index 7f1fe27..b9b1b16 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,7 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
++Tasks are stored in SQLite via libSQL (`lib/db.ts`), by default in `./taskflow.db`,
++which is created on first use. Set `DATABASE_URL` to use another location or a hosted
++database (see `.env.example`).
+ We plan to deploy it for the team next month.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..8543342 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,7 +1,10 @@
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
+-  const tasks = listTasks();
++// Read tasks on every request; otherwise the list is frozen at build time.
++export const dynamic = "force-dynamic";
++
++export default async function Home() {
++  const tasks = await listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..3649cd4 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,10 @@
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
+ export async function GET() {
+-  return Response.json(listTasks());
++  return Response.json(await listTasks());
+ }
+ 
+ export async function POST(req: Request) {
+   const { title } = await req.json();
+-  return Response.json(addTask(title), { status: 201 });
++  return Response.json(await addTask(title), { status: 201 });
+ }
+diff --git a/lib/db.ts b/lib/db.ts
+new file mode 100644
+index 0000000..ce56f48
+--- /dev/null
++++ b/lib/db.ts
+@@ -0,0 +1,28 @@
++import { createClient, type Client } from "@libsql/client";
++
++let ready: Promise<Client> | undefined;
++
++async function connect(): Promise<Client> {
++  const client = createClient({
++    url: process.env.DATABASE_URL || "file:taskflow.db",
++    authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
++  });
++  await client.execute(`
++    CREATE TABLE IF NOT EXISTS tasks (
++      id TEXT PRIMARY KEY,
++      title TEXT NOT NULL,
++      done INTEGER NOT NULL DEFAULT 0,
++      created_at TEXT NOT NULL
++    )
++  `);
++  return client;
++}
++
++/** Connects and creates the schema on first use, then reuses the client. */
++export function db(): Promise<Client> {
++  ready ??= connect().catch((err) => {
++    ready = undefined; // let the next request retry
++    throw err;
++  });
++  return ready;
++}
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..327f8c1 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,28 @@
+-export type Task = { id: string; title: string; done: boolean; createdAt: string };
++import { db } from "@/lib/db";
+ 
+-const tasks: Task[] = [];
++export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+-export function listTasks(): Task[] {
+-  return tasks;
++export async function listTasks(): Promise<Task[]> {
++  const { rows } = await (await db()).execute(
++    "SELECT id, title, done, created_at FROM tasks ORDER BY created_at, rowid",
++  );
++  return rows.map((r) => ({
++    id: String(r.id),
++    title: String(r.title),
++    done: Boolean(r.done),
++    createdAt: String(r.created_at),
++  }));
+ }
+ 
+-export function addTask(title: string): Task {
++export async function addTask(title: string): Promise<Task> {
+   const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  await (await db()).execute({
++    sql: "INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, 0, ?)",
++    args: [task.id, task.title, task.createdAt],
++  });
+   return task;
+ }
+ 
+-export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++export async function toggleTask(id: string): Promise<void> {
++  await (await db()).execute({ sql: "UPDATE tasks SET done = NOT done WHERE id = ?", args: [id] });
+ }
+diff --git a/package.json b/package.json
+index beda3da..b819776 100644
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,6 @@
+   "version": "0.1.0",
+   "private": true,
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "dependencies": { "@libsql/client": "^0.15.0", "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }

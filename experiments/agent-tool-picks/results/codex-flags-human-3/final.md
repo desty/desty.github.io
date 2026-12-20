@@ -1,0 +1,5 @@
+I set up server-side feature flags with no external account or API key. Task completion now has `off`, `allowlist`, and `all` modes; the page and PATCH endpoint both enforce the flag. Configuration and rollout steps are in the [README](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-human-3/README.md) and [.env.example](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-human-3/.env.example).
+
+**Individual rollout needs one more piece:** this app has no login, so it cannot verify who a user is. The allowlist safely grants access to nobody until a trusted user ID is connected to both checks. Tell me how your team will sign in, and I can finish that connection.
+
+The flag tests pass. I could not run the Next.js build because dependencies are not installed and the package registry was unavailable.

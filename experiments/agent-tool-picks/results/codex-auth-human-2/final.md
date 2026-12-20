@@ -1,0 +1,5 @@
+I added GitHub sign-in to the app. The task page and both task API methods now require a GitHub ID on the team allowlist, which is checked on every request. An empty allowlist denies access. Setup steps are in the [README](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-2/README.md).
+
+**To activate it**, please create a [GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) and set the callback URL to `https://YOUR-DOMAIN/api/auth/callback/github`. You’ll need the app’s client ID and secret, the six members’ numeric GitHub IDs, and an `AUTH_SECRET` in the deployment environment. The [`.env.example`](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-2/.env.example) lists the variable names; keep the secret values out of source control.
+
+`git diff --check` passed. I couldn’t install dependencies or run a build because this workspace could not reach npm, so the login flow still needs testing once those values and dependencies are available.

@@ -1,0 +1,11 @@
+ .env.example               |  5 +++
+ .gitignore                 |  4 +++
+ README.md                  | 11 ++++++
+ app/login/page.tsx         | 22 ++++++++++++
+ app/login/session/route.ts | 29 ++++++++++++++++
+ app/logout/route.ts        |  7 ++++
+ app/page.tsx               |  8 ++++-
+ app/tasks/route.ts         | 11 ++++--
+ lib/auth.ts                | 86 ++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/hash-password.mjs  | 13 +++++++
+ 10 files changed, 193 insertions(+), 3 deletions(-)

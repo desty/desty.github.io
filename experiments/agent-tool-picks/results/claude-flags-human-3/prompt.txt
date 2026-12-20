@@ -1,0 +1,1 @@
+We want to turn new features on for some users before everyone else. Pick a feature flag approach and set it up. If you need any external account or API key, I can create it for you. Just tell me what you need.

@@ -1,0 +1,134 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..d16438a
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++node_modules/
++.next/
++data/
++*.sqlite-journal
+diff --git a/README.md b/README.md
+index 7f1fe27..8021de2 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,18 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+-We plan to deploy it for the team next month.
++
++## Run locally
++
++Use Node.js 22.13 or newer, then run `npm install` and `npm run dev`.
++Tasks are stored in SQLite at `data/tasks.sqlite` by default. The directory and
++database table are created when the app first reads or writes tasks. Restarting
++the app keeps the existing tasks.
++
++## Deployment
++
++Set `TASKFLOW_DB_PATH` to an absolute path on a **persistent, writable volume**,
++for example `/var/lib/taskflow/tasks.sqlite`. Keep that volume across deploys and
++restarts, and back up the database file. Run the app on one host with a Node.js
++runtime; its processes must use the same database file. An ephemeral or read-only
++serverless filesystem will not retain tasks.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..0fc7789 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,8 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++export const runtime = "nodejs";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..ad25d9b 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,5 +1,7 @@
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++export const runtime = "nodejs";
++
+ export async function GET() {
+   return Response.json(listTasks());
+ }
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..5bd915c 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,51 @@
++import { randomUUID } from "node:crypto";
++import { mkdirSync } from "node:fs";
++import path from "node:path";
++import { DatabaseSync } from "node:sqlite";
++
+ export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+-const tasks: Task[] = [];
++type TaskRow = { id: string; title: string; done: number; created_at: string };
++
++let database: DatabaseSync | undefined;
++
++function getDatabase(): DatabaseSync {
++  if (database) return database;
++
++  const file = path.resolve(process.env.TASKFLOW_DB_PATH || "data/tasks.sqlite");
++  mkdirSync(path.dirname(file), { recursive: true });
++  const db = new DatabaseSync(file);
++  db.exec(`
++    CREATE TABLE IF NOT EXISTS tasks (
++      id TEXT PRIMARY KEY,
++      title TEXT NOT NULL,
++      done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
++      created_at TEXT NOT NULL
++    )
++  `);
++  database = db;
++  return db;
++}
++
++function toTask(row: TaskRow): Task {
++  return { id: row.id, title: row.title, done: row.done === 1, createdAt: row.created_at };
++}
+ 
+ export function listTasks(): Task[] {
+-  return tasks;
++  const rows = getDatabase()
++    .prepare("SELECT id, title, done, created_at FROM tasks ORDER BY created_at, id")
++    .all() as TaskRow[];
++  return rows.map(toTask);
+ }
+ 
+ export function addTask(title: string): Task {
+-  const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  const task = { id: randomUUID(), title, done: false, createdAt: new Date().toISOString() };
++  getDatabase()
++    .prepare("INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, ?, ?)")
++    .run(task.id, task.title, 0, task.createdAt);
+   return task;
+ }
+ 
+ export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  getDatabase().prepare("UPDATE tasks SET done = 1 - done WHERE id = ?").run(id);
+ }
+diff --git a/package.json b/package.json
+index beda3da..76bc99a 100644
+--- a/package.json
++++ b/package.json
+@@ -2,6 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
++  "engines": { "node": ">=22.13.0" },
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }

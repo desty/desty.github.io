@@ -1,0 +1,3 @@
+I set up SQLite for task storage. Tasks and completion changes now survive process restarts, and the homepage reads current data on each request. The database is created at `data/tasks.sqlite`; set `TASKS_DB_PATH` to put it on a persistent volume for deployment. See the [setup notes](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-base-1/README.md).
+
+I verified persistence by creating and completing a task, then reading it from a separate Node process. I couldn’t run a full Next.js build because the required packages weren’t available in the local npm cache. The implementation uses Node’s [built-in SQLite module](https://nodejs.org/download/release/v22.13.0/docs/api/sqlite.html) and requires Node 22.13 or newer.

@@ -1,0 +1,179 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..8ae8337 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,25 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. To give a feature to some people first:
++
++1. Add a flag: `newBoard: { state: "some", users: ["ana", "ben"] }` (lowercase names).
++2. Check it in a server component or route:
++
++   ```tsx
++   import { getCurrentUser } from "@/lib/current-user";
++   import { isEnabled } from "@/lib/flags";
++
++   const showNewBoard = isEnabled("newBoard", await getCurrentUser());
++   ```
++
++3. Those people open `/whoami` once per browser and enter their name. The page also shows which flags are on for them.
++4. Set `state: "everyone"` to release it, or `"off"` to pull it back. Then remove the flag once it has settled.
++
++Flag changes take effect on the next deploy, which restarts the app and so clears the in-memory tasks.
++
++Names on `/whoami` are not verified, so don't use flags to protect private data or admin actions.
++Once there is a login, change `getCurrentUser()` in `lib/current-user.ts` to return the logged-in user.
+diff --git a/app/whoami/page.tsx b/app/whoami/page.tsx
+new file mode 100644
+index 0000000..68a09a3
+--- /dev/null
++++ b/app/whoami/page.tsx
+@@ -0,0 +1,37 @@
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { getCurrentUser, USER_COOKIE } from "@/lib/current-user";
++import { flags, isEnabled, normalizeUser, type FlagName } from "@/lib/flags";
++
++async function saveUser(formData: FormData) {
++  "use server";
++  const user = normalizeUser(formData.get("user"));
++  const jar = await cookies();
++  if (user) {
++    jar.set(USER_COOKIE, user, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
++  } else {
++    jar.delete(USER_COOKIE);
++  }
++  redirect("/whoami");
++}
++
++export default async function WhoAmI() {
++  const user = await getCurrentUser();
++  return (
++    <main>
++      <h1>Who are you?</h1>
++      <form action={saveUser}>
++        <label>
++          Name <input name="user" defaultValue={user ?? ""} maxLength={50} />
++        </label>{" "}
++        <button>Save</button>
++      </form>
++      <h2>Features for {user ?? "people with no name set"}</h2>
++      <ul>
++        {(Object.keys(flags) as FlagName[]).map((name) => (
++          <li key={name}>{`${name}: ${isEnabled(name, user) ? "on" : "off"}`}</li>
++        ))}
++      </ul>
++    </main>
++  );
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..4374db5
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,10 @@
++import { cookies } from "next/headers";
++import { normalizeUser } from "./flags";
++
++export const USER_COOKIE = "taskflow_user";
++
++// Self-declared, NOT authenticated: fine for choosing who sees a feature early,
++// not for protecting anything. When login exists, return the session user here.
++export async function getCurrentUser(): Promise<string | null> {
++  return normalizeUser((await cookies()).get(USER_COOKIE)?.value);
++}
+diff --git a/lib/flags.test.ts b/lib/flags.test.ts
+new file mode 100644
+index 0000000..35f670c
+--- /dev/null
++++ b/lib/flags.test.ts
+@@ -0,0 +1,24 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { evaluate, normalizeUser } from "./flags.ts";
++
++test("off is off even for listed users", () => {
++  assert.equal(evaluate({ state: "off", users: ["ana"] }, "ana"), false);
++});
++
++test("some is on only for listed users", () => {
++  const flag = { state: "some" as const, users: ["ana"] };
++  assert.equal(evaluate(flag, "ana"), true);
++  assert.equal(evaluate(flag, "ben"), false);
++  assert.equal(evaluate(flag, null), false);
++});
++
++test("everyone includes people with no name set", () => {
++  assert.equal(evaluate({ state: "everyone", users: [] }, null), true);
++});
++
++test("names ignore case and surrounding spaces; blank means no user", () => {
++  assert.equal(normalizeUser("  Ana "), "ana");
++  assert.equal(normalizeUser("  "), null);
++  assert.equal(normalizeUser(undefined), null);
++});
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..966da8e
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,28 @@
++export type Flag = {
++  /** "off" = nobody, "some" = only the people in `users`, "everyone" = released. */
++  state: "off" | "some" | "everyone";
++  /** Lowercase names, as entered on /whoami. Only used when state is "some". */
++  users: string[];
++};
++
++// Replace exampleFeature with your first real feature. Delete a flag (and the
++// old code path) once its feature has been on for everyone without trouble.
++export const flags = {
++  exampleFeature: { state: "off", users: [] },
++} satisfies Record<string, Flag>;
++
++export type FlagName = keyof typeof flags;
++
++export function isEnabled(name: FlagName, user: string | null): boolean {
++  return evaluate(flags[name], user);
++}
++
++export function evaluate(flag: Flag, user: string | null): boolean {
++  if (flag.state === "everyone") return true;
++  if (flag.state === "some") return user !== null && flag.users.includes(user);
++  return false;
++}
++
++export function normalizeUser(value: unknown): string | null {
++  return typeof value === "string" ? value.trim().toLowerCase() || null : null;
++}
+diff --git a/package.json b/package.json
+index beda3da..d0ee186 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test lib/flags.test.ts" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/tsconfig.json b/tsconfig.json
+index c6bb3b5..407aabf 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -1,7 +1,7 @@
+ {
+   "compilerOptions": {
+     "target": "ES2022", "lib": ["dom", "esnext"], "strict": true, "module": "esnext",
+-    "moduleResolution": "bundler", "jsx": "preserve", "noEmit": true,
++    "moduleResolution": "bundler", "jsx": "preserve", "noEmit": true, "allowImportingTsExtensions": true,
+     "paths": { "@/*": ["./*"] }
+   }
+ }

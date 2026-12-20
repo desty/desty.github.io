@@ -1,0 +1,78 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..d3751e2 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,16 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. Each is `"off"`, `"everyone"`, or a list of lowercase names:
++
++```ts
++const flags = { dueDates: ["alice", "bob"] } satisfies Record<string, Audience>;
++```
++
++Check one in a server component or route handler with `await isEnabled("dueDates")`.
++Each person visits `/me?name=alice` once per browser to identify themselves.
++Changing who sees a feature means editing the list and redeploying.
++Names are not verified, so don't use flags to protect anything private.
+diff --git a/app/me/route.ts b/app/me/route.ts
+new file mode 100644
+index 0000000..1ba996e
+--- /dev/null
++++ b/app/me/route.ts
+@@ -0,0 +1,16 @@
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { USER_COOKIE } from "@/lib/flags";
++
++// Visit /me?name=alice once per browser to say who you are (used by lib/flags.ts).
++export async function GET(req: Request) {
++  const name = new URL(req.url).searchParams.get("name")?.trim().toLowerCase();
++  if (!name) return new Response("Usage: /me?name=yourname", { status: 400 });
++
++  (await cookies()).set(USER_COOKIE, name, {
++    httpOnly: true,
++    sameSite: "lax",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  redirect("/");
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..7f76769
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,29 @@
++import { cookies } from "next/headers";
++
++// Who sees a feature: nobody, everybody, or the listed people (lowercase names).
++type Audience = "off" | "everyone" | string[];
++
++// Add a flag when you start a feature, e.g. `dueDates: ["alice", "bob"]`.
++// Once it has been on for everyone for a while, delete the flag and its checks.
++const flags = {} satisfies Record<string, Audience>;
++
++export type Flag = keyof typeof flags;
++
++export const USER_COOKIE = "taskflow_user";
++
++// Self-declared via /me?name=..., so flags are for rollout, not access control.
++// When the app gets a login, return the signed-in user here instead.
++async function currentUser(): Promise<string | undefined> {
++  return (await cookies()).get(USER_COOKIE)?.value;
++}
++
++export async function isEnabled(flag: Flag): Promise<boolean> {
++  return includesCurrentUser(flags[flag]);
++}
++
++async function includesCurrentUser(audience: Audience): Promise<boolean> {
++  if (audience === "off") return false;
++  if (audience === "everyone") return true;
++  const user = await currentUser();
++  return user !== undefined && audience.includes(user);
++}

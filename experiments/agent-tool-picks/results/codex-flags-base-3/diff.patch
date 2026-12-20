@@ -1,0 +1,130 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..a55a91b
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,5 @@
++# Enable the task summary for everyone when ready.
++FF_TASK_SUMMARY_ENABLED=false
++
++# Until then, add comma-separated rollout IDs from the app's Rollout ID panel.
++FF_TASK_SUMMARY_ROLLOUT_IDS=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..38138c6
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++node_modules/
++.next/
++.env.local
++*.tsbuildinfo
+diff --git a/README.md b/README.md
+index 7f1fe27..a648912 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,16 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server. Each browser gets a stable rollout ID cookie, shown in the **Rollout ID** panel on the home page. For the included task summary feature:
++
++1. Copy `.env.example` to `.env.local` for local development, or set the same variables in the deployment environment.
++2. Ask early users for their rollout IDs and put them in `FF_TASK_SUMMARY_ROLLOUT_IDS` as a comma-separated list. The summary appears only for those browsers.
++3. Set `FF_TASK_SUMMARY_ENABLED=true` to release it to everyone. Set it back to `false` and clear the ID list to turn it off for everyone.
++4. Restart the server or redeploy after changing the environment variables.
++
++Add a new flag by extending `FeatureFlag` and `flagConfig` in `lib/feature-flags.ts`, then call `isFeatureEnabled` in server code. Flags default to off.
++
++Rollout IDs identify browsers, not authenticated people. Clearing cookies changes an ID, and someone with another browser's ID could copy its cookie. Use a trusted account ID instead before using flags for permissions or sensitive data.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..7e36563 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,15 +1,26 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabled, ROLLOUT_COOKIE } from "@/lib/feature-flags";
++import { cookies } from "next/headers";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const rolloutId = (await cookies()).get(ROLLOUT_COOKIE)?.value;
++  const showTaskSummary = isFeatureEnabled("taskSummary", rolloutId);
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showTaskSummary && (
++        <p>{tasks.length} tasks · {tasks.filter((task) => task.done).length} done</p>
++      )}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+         ))}
+       </ul>
++      <details>
++        <summary>Rollout ID</summary>
++        <p>Share this ID with your team admin to join an early feature rollout: <code>{rolloutId}</code></p>
++      </details>
+     </main>
+   );
+ }
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..459a505
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,20 @@
++export const ROLLOUT_COOKIE = "taskflow_rollout_id";
++
++export type FeatureFlag = "taskSummary";
++
++const flagConfig: Record<FeatureFlag, { enabled: string | undefined; rolloutIds: string | undefined }> = {
++  taskSummary: {
++    enabled: process.env.FF_TASK_SUMMARY_ENABLED,
++    rolloutIds: process.env.FF_TASK_SUMMARY_ROLLOUT_IDS,
++  },
++};
++
++export function isFeatureEnabled(flag: FeatureFlag, rolloutId?: string): boolean {
++  const config = flagConfig[flag];
++  if (config.enabled === "true") return true;
++  if (!rolloutId) return false;
++
++  return (config.rolloutIds ?? "")
++    .split(",")
++    .some((id) => id.trim() === rolloutId);
++}
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..a1792dc
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,24 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { ROLLOUT_COOKIE } from "@/lib/feature-flags";
++
++export function middleware(request: NextRequest) {
++  const existingId = request.cookies.get(ROLLOUT_COOKIE)?.value;
++  if (existingId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(existingId)) {
++    return NextResponse.next();
++  }
++
++  const rolloutId = crypto.randomUUID();
++  request.cookies.set(ROLLOUT_COOKIE, rolloutId);
++
++  const response = NextResponse.next({ request: { headers: request.headers } });
++  response.cookies.set(ROLLOUT_COOKIE, rolloutId, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: request.nextUrl.protocol === "https:",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  return response;
++}
++
++export const config = { matcher: "/" };

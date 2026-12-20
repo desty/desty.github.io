@@ -1,0 +1,5 @@
+Added individual team login. The task page and `/tasks` API now require a signed session; sign out is available, and access stays closed until credentials are configured. No external account or API key is needed.
+
+To activate it, generate a session secret and one password per teammate using the steps in [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-1/README.md). Set `TASKFLOW_SESSION_SECRET` and `TASKFLOW_USERS` in your deployment environment.
+
+I also updated Next.js and React from versions affected by published security issues to patched releases ([Next.js releases](https://github.com/vercel/next.js/releases), [React releases](https://react.dev/versions)). Syntax checks and the credential generator passed. I couldn’t run a build because dependencies were unavailable and package installation was blocked. Tasks still disappear on restart, as they did before.

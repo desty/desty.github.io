@@ -1,0 +1,167 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..ce93e6a
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,9 @@
++# Generate with: openssl rand -base64 32
++AUTH_SECRET=
++# Google OAuth web application credentials
++AUTH_GOOGLE_ID=
++AUTH_GOOGLE_SECRET=
++# Set to true if your deployment uses a trusted reverse proxy (unless Auth.js infers it).
++# AUTH_TRUST_HOST=true
++# Exact team email addresses, separated by commas. Empty means nobody can sign in.
++TEAM_EMAILS=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..1368a61
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++.env
++.env.local
++.env.*.local
++node_modules/
++.next/
++*.tsbuildinfo
+diff --git a/README.md b/README.md
+index 7f1fe27..ef60511 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,14 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Team login
++
++The app uses [Auth.js](https://authjs.dev/getting-started/installation) with Google OAuth. Only verified Google accounts whose **full email address** is in `TEAM_EMAILS` can sign in. Both the home page and `/tasks` API check the session and current allowlist on every request. An empty allowlist denies everyone.
++
++1. Run `npm install` and copy `.env.example` to `.env.local`.
++2. Create a Google Cloud OAuth client of type **Web application**. Add `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI. Add `https://YOUR_DOMAIN/api/auth/callback/google` for the deployed app. Configure the OAuth consent screen and make all six teammates eligible to sign in (for example, add them as test users while the app is in testing).
++3. Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` from that client. Generate `AUTH_SECRET` with `openssl rand -base64 32`, and set `TEAM_EMAILS` to the six comma-separated addresses. Store these in deployment secrets as well; never commit them. Behind a trusted reverse proxy, set `AUTH_TRUST_HOST=true` unless Auth.js detects your host automatically. Ensure the proxy sets the forwarded host headers safely.
++4. Run `npm run dev`. Visit `/`; unauthenticated visitors are sent to Google sign-in. `GET /tasks` and `POST /tasks` return 401 without an allowed session.
++
++Removing an address from `TEAM_EMAILS` blocks its existing session on subsequent protected requests. Rotate `AUTH_SECRET` to invalidate all sessions. Deploy over HTTPS. Before team use, replace the in-memory task array with persistent storage; tasks currently disappear on restart and may differ between server instances.
+diff --git a/app/api/auth/[...nextauth]/route.ts b/app/api/auth/[...nextauth]/route.ts
+new file mode 100644
+index 0000000..86c9f3d
+--- /dev/null
++++ b/app/api/auth/[...nextauth]/route.ts
+@@ -0,0 +1,3 @@
++import { handlers } from "@/auth";
++
++export const { GET, POST } = handlers;
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..924de61 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,22 @@
++import { signOut, teamSession } from "@/auth";
+ import { listTasks } from "@/lib/tasks";
++import { redirect } from "next/navigation";
++
++export default async function Home() {
++  const session = await teamSession();
++  if (!session) redirect("/api/auth/signin");
+ 
+-export default function Home() {
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <p>Signed in as {session.user?.email}</p>
++      <form action={async () => {
++        "use server";
++        await signOut({ redirectTo: "/" });
++      }}>
++        <button type="submit">Sign out</button>
++      </form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..46a9a98 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,34 @@
++import { teamSession } from "@/auth";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
+ export async function GET() {
++  if (!(await teamSession())) return new Response(null, { status: 401 });
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
+-  const { title } = await req.json();
+-  return Response.json(addTask(title), { status: 201 });
++  if (!(await teamSession())) return new Response(null, { status: 401 });
++
++  const origin = req.headers.get("origin");
++  let sameOrigin = false;
++  try {
++    sameOrigin = !!origin && new URL(origin).origin === new URL(req.url).origin;
++  } catch {
++    // Reject malformed Origin headers.
++  }
++  if (!sameOrigin) {
++    return new Response(null, { status: 403 });
++  }
++
++  let body: unknown;
++  try {
++    body = await req.json();
++  } catch {
++    return Response.json({ error: "Invalid JSON" }, { status: 400 });
++  }
++  const title = typeof body === "object" && body !== null && "title" in body ? body.title : undefined;
++  if (typeof title !== "string" || !title.trim() || title.length > 200) {
++    return Response.json({ error: "Title must be 1–200 characters" }, { status: 400 });
++  }
++  return Response.json(addTask(title.trim()), { status: 201 });
+ }
+diff --git a/auth.ts b/auth.ts
+new file mode 100644
+index 0000000..73ed547
+--- /dev/null
++++ b/auth.ts
+@@ -0,0 +1,25 @@
++import NextAuth from "next-auth";
++import Google from "next-auth/providers/google";
++
++export function isTeamEmail(email: string | null | undefined): boolean {
++  if (!email) return false;
++  const allowed = (process.env.TEAM_EMAILS ?? "")
++    .split(",")
++    .map((value) => value.trim().toLowerCase())
++    .filter(Boolean);
++  return allowed.includes(email.trim().toLowerCase());
++}
++
++export const { handlers, auth, signOut } = NextAuth({
++  providers: [Google],
++  callbacks: {
++    signIn({ account, profile, user }) {
++      return account?.provider === "google" && profile?.email_verified === true && isTeamEmail(user.email);
++    },
++  },
++});
++
++export async function teamSession() {
++  const session = await auth();
++  return isTeamEmail(session?.user?.email) ? session : null;
++}
+diff --git a/package.json b/package.json
+index beda3da..57ae6cf 100644
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,6 @@
+   "version": "0.1.0",
+   "private": true,
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "dependencies": { "next": "15.5.4", "next-auth": "^5.0.0-beta.30", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }

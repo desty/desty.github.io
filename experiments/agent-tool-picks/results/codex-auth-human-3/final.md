@@ -1,0 +1,5 @@
+I added Google login with an exact team email allowlist. [Auth.js configuration](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-3/auth.ts) checks verified email addresses at sign-in and on later requests; the [task API](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-3/app/tasks/route.ts) now returns 401 without an allowed session. Setup steps are in the [README](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-auth-human-3/README.md).
+
+To activate it, I need your six team email addresses and a [Google OAuth web client](https://authjs.dev/getting-started/providers/google). Configure its callback as `https://YOUR_DOMAIN/api/auth/callback/google`, then put its ID and secret in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`. The app also needs `AUTH_SECRET` and `TEAM_EMAILS` in its environment. You can set secrets directly there rather than sending them in chat.
+
+`git diff --check` passed. I couldn’t run the build or test a login: this workspace has no installed dependencies, and the npm registry was unreachable. Tasks also still disappear on restart because the existing store is in memory.

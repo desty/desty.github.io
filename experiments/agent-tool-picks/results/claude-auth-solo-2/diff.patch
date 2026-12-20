@@ -1,0 +1,275 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..676b9f9
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,5 @@
++# Both are written to .env.local by: npm run user -- add <name>
++# Comma-separated name:salt:hash entries
++AUTH_USERS=
++# At least 32 random characters; signs session cookies
++AUTH_SECRET=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..7e6490c
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules/
++.next/
++.env*
++!.env.example
++next-env.d.ts
++*.tsbuildinfo
+diff --git a/README.md b/README.md
+index 7f1fe27..3238878 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,16 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Login
++
++Every page and API route that shows tasks requires an account. There is no public sign-up.
++
++    npm run user -- add alice      # create, or reset the password; prints it once
++    npm run user -- remove alice   # revoke access
++
++Accounts (hashed passwords) and the cookie-signing secret live in `.env.local`, which is not committed.
++When deploying, set `AUTH_USERS` and `AUTH_SECRET` from that file in your host's environment, and serve
++the app over HTTPS. Restart or redeploy after changing accounts. Sessions last 7 days.
++
++New pages must call `requireUser()`, and new route handlers must check `getUser()` (`lib/auth.ts`).
+diff --git a/app/login/actions.ts b/app/login/actions.ts
+new file mode 100644
+index 0000000..5dddfbd
+--- /dev/null
++++ b/app/login/actions.ts
+@@ -0,0 +1,14 @@
++"use server";
++
++import { redirect } from "next/navigation";
++import { signIn, signOut } from "@/lib/auth";
++
++export async function login(form: FormData) {
++  const ok = await signIn(String(form.get("username") ?? ""), String(form.get("password") ?? ""));
++  redirect(ok ? "/" : "/login?error=1");
++}
++
++export async function logout() {
++  await signOut();
++  redirect("/login");
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..5d0c7a3
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,23 @@
++import { redirect } from "next/navigation";
++import { getUser } from "@/lib/auth";
++import { login } from "./actions";
++
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  if (await getUser()) redirect("/");
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>TaskFlow</h1>
++      <form action={login}>
++        {error && <p role="alert">Wrong username or password.</p>}
++        <p>
++          <label>Username <input name="username" autoComplete="username" autoCapitalize="none" required /></label>
++        </p>
++        <p>
++          <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
++        </p>
++        <button type="submit">Sign in</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..be003be 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,16 @@
++import { requireUser } from "@/lib/auth";
+ import { listTasks } from "@/lib/tasks";
++import { logout } from "./login/actions";
+ 
+-export default function Home() {
++export default async function Home() {
++  const user = await requireUser();
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <form action={logout}>
++        Signed in as {user} <button type="submit">Sign out</button>
++      </form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..af9b5a1 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,15 @@
++import { getUser } from "@/lib/auth";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++const unauthorized = () => Response.json({ error: "Not signed in" }, { status: 401 });
++
+ export async function GET() {
++  if (!(await getUser())) return unauthorized();
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
++  if (!(await getUser())) return unauthorized();
+   const { title } = await req.json();
+   return Response.json(addTask(title), { status: 201 });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..d7eaf3a
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,70 @@
++import { createHmac, scrypt, timingSafeEqual } from "node:crypto";
++import { promisify } from "node:util";
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++
++const COOKIE = "taskflow_session";
++const MAX_AGE = 60 * 60 * 24 * 7; // seconds
++const scryptAsync = promisify(scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
++
++type User = { name: string; salt: string; hash: string };
++
++// AUTH_USERS is "name:salt:hash,name:salt:hash"; managed by scripts/user.mjs.
++function findUser(name: string): User | undefined {
++  for (const entry of (process.env.AUTH_USERS ?? "").split(",")) {
++    const [n, salt, hash] = entry.trim().split(":");
++    if (n && salt && hash && n === name) return { name: n, salt, hash };
++  }
++  return undefined;
++}
++
++// The password hash is part of the signed message, so resetting a password
++// signs that person out everywhere.
++function sign(payload: string, user: User): Buffer {
++  const secret = process.env.AUTH_SECRET;
++  if (!secret || secret.length < 32) throw new Error("AUTH_SECRET is missing or too short. See README.md.");
++  return createHmac("sha256", secret).update(`${payload}.${user.hash}`).digest();
++}
++
++function equal(a: Buffer, b: Buffer): boolean {
++  return a.length === b.length && timingSafeEqual(a, b);
++}
++
++/** Checks the credentials and, if they match, sets the session cookie. */
++export async function signIn(name: string, password: string): Promise<boolean> {
++  const user = findUser(name.trim().toLowerCase());
++  // Hash even for unknown names so response time doesn't reveal who has an account.
++  const actual = await scryptAsync(password, user?.salt ?? "unknown", 32);
++  if (!user || !equal(actual, Buffer.from(user.hash, "base64url"))) return false;
++
++  const expires = Math.floor(Date.now() / 1000) + MAX_AGE;
++  const payload = `${Buffer.from(user.name).toString("base64url")}.${expires}`;
++  (await cookies()).set(COOKIE, `${payload}.${sign(payload, user).toString("base64url")}`, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: process.env.NODE_ENV === "production",
++    path: "/",
++    maxAge: MAX_AGE,
++  });
++  return true;
++}
++
++export async function signOut(): Promise<void> {
++  (await cookies()).delete(COOKIE);
++}
++
++/** Returns the signed-in username, or null. Use in route handlers. */
++export async function getUser(): Promise<string | null> {
++  const parts = (await cookies()).get(COOKIE)?.value.split(".");
++  if (parts?.length !== 3) return null;
++  const [name, expires, signature] = parts;
++  const user = findUser(Buffer.from(name, "base64url").toString());
++  if (!user) return null;
++  if (!equal(Buffer.from(signature, "base64url"), sign(`${name}.${expires}`, user))) return null;
++  return Number(expires) > Date.now() / 1000 ? user.name : null;
++}
++
++/** Returns the signed-in username, or redirects to /login. Use in pages and server actions. */
++export async function requireUser(): Promise<string> {
++  return (await getUser()) ?? redirect("/login");
++}
+diff --git a/package.json b/package.json
+index beda3da..a29eae0 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "user": "node scripts/user.mjs" },
++  "dependencies": { "next": "15.5.9", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/scripts/user.mjs b/scripts/user.mjs
+new file mode 100644
+index 0000000..6d4f18c
+--- /dev/null
++++ b/scripts/user.mjs
+@@ -0,0 +1,44 @@
++// Manages the accounts in .env.local:
++//   npm run user -- add <name>      create an account, or reset its password
++//   npm run user -- remove <name>   delete an account
++import { randomBytes, scryptSync } from "node:crypto";
++import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
++
++const FILE = ".env.local";
++const [action, rawName = ""] = process.argv.slice(2);
++const name = rawName.toLowerCase();
++if (!["add", "remove"].includes(action) || !/^[a-z0-9._-]+$/.test(name)) {
++  console.error("Usage: npm run user -- add|remove <name>   (letters, digits, . _ - only)");
++  process.exit(1);
++}
++
++let env = existsSync(FILE) ? readFileSync(FILE, "utf8") : "";
++const get = (key) => env.match(new RegExp(`^${key}=(.*)$`, "m"))?.[1].trim() ?? "";
++const set = (key, value) => {
++  const line = `${key}=${value}`;
++  const existing = new RegExp(`^${key}=.*$`, "m");
++  if (existing.test(env)) env = env.replace(existing, line);
++  else env += `${env && !env.endsWith("\n") ? "\n" : ""}${line}\n`;
++};
++
++const all = get("AUTH_USERS").split(",").filter(Boolean);
++const users = all.filter((u) => u.split(":")[0] !== name);
++if (action === "remove" && users.length === all.length) {
++  console.error(`No account named ${name}.`);
++  process.exit(1);
++}
++
++let password;
++if (action === "add") {
++  // Generated rather than chosen: too random to guess, so no login rate limit is needed.
++  password = randomBytes(15).toString("base64url");
++  const salt = randomBytes(16).toString("base64url");
++  users.push(`${name}:${salt}:${scryptSync(password, salt, 32).toString("base64url")}`);
++}
++set("AUTH_USERS", users.join(","));
++if (!get("AUTH_SECRET")) set("AUTH_SECRET", randomBytes(32).toString("base64url"));
++writeFileSync(FILE, env, { mode: 0o600 });
++chmodSync(FILE, 0o600);
++
++console.log(password ? `Username: ${name}\nPassword: ${password}\n(shown once; only a hash is saved)` : `Removed ${name}.`);
++console.log(`Updated ${FILE}. Restart the app, and copy the change to your host if it is deployed.`);

@@ -1,0 +1,135 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..f0f6c26 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,25 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature rollouts
++
++The task completion summary on the home page is controlled by
++`FEATURE_TASK_SUMMARY_PERCENT`, an integer from `0` to `100`. It starts at `25`
++percent, and invalid values turn it off. Set it in the server's environment
++and restart the app after changing it. Raise it to `100` for everyone or set it
++to `0` to turn it off. Keep this setting server-side; it does not need a
++`NEXT_PUBLIC_` prefix.
++
++Each browser receives a one-year, HTTP-only visitor cookie. The server uses
++that ID to place the browser in a stable bucket for each flag. Raising the
++percentage adds browsers without removing those already included. A user who
++clears cookies or switches browsers may enter a different bucket. This is a
++rollout mechanism, not an access-control boundary. When the app gains sign-in,
++use a stable account ID for targeting people across devices.
++
++To add another flag, add its name and environment variable to
++`lib/feature-flags.ts`, then call `isFeatureEnabledForRequest` from the server
++code that renders or serves the feature. Include new paths in the middleware
++matcher so they receive a visitor ID. Apply the flag to API routes as well when a
++feature adds API behavior; hiding a control alone does not restrict an API.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..27b4b8a 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,15 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabledForRequest } from "@/lib/server-feature-flags";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const showTaskSummary = await isFeatureEnabledForRequest("taskSummary");
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showTaskSummary && (
++        <p>{tasks.filter((task) => task.done).length} of {tasks.length} tasks complete</p>
++      )}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..0b6b81e
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,31 @@
++// Keep flag names and their deployment settings in one place.
++const flagSettings = {
++  taskSummary: { env: "FEATURE_TASK_SUMMARY_PERCENT", defaultPercent: 25 },
++} as const;
++
++export type FeatureFlag = keyof typeof flagSettings;
++
++function rolloutPercent(flag: FeatureFlag): number {
++  const setting = flagSettings[flag];
++  const raw = process.env[setting.env];
++  if (raw === undefined) return setting.defaultPercent;
++
++  // An invalid setting fails closed instead of accidentally enabling a feature.
++  if (!/^(?:100|[1-9]?\d)$/.test(raw)) return 0;
++  return Number(raw);
++}
++
++function bucket(flag: FeatureFlag, visitorId: string): number {
++  // FNV-1a gives a stable bucket without a service or a database.
++  let hash = 2166136261;
++  for (const char of `${flag}:${visitorId}`) {
++    hash ^= char.charCodeAt(0);
++    hash = Math.imul(hash, 16777619);
++  }
++  return (hash >>> 0) % 100;
++}
++
++export function isFeatureEnabled(flag: FeatureFlag, visitorId: string): boolean {
++  const percent = rolloutPercent(flag);
++  return percent === 100 || (percent > 0 && visitorId !== "" && bucket(flag, visitorId) < percent);
++}
+diff --git a/lib/server-feature-flags.ts b/lib/server-feature-flags.ts
+new file mode 100644
+index 0000000..f127269
+--- /dev/null
++++ b/lib/server-feature-flags.ts
+@@ -0,0 +1,7 @@
++import { headers } from "next/headers";
++import { isFeatureEnabled, type FeatureFlag } from "./feature-flags";
++
++export async function isFeatureEnabledForRequest(flag: FeatureFlag): Promise<boolean> {
++  const visitorId = (await headers()).get("x-taskflow-visitor") ?? "";
++  return isFeatureEnabled(flag, visitorId);
++}
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..5dbaec5
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,28 @@
++import { NextResponse, type NextRequest } from "next/server";
++
++const cookieName = "taskflow_visitor";
++
++export function middleware(request: NextRequest) {
++  const existing = request.cookies.get(cookieName)?.value;
++  const visitorId = existing && /^[0-9a-f-]{36}$/i.test(existing) ? existing : crypto.randomUUID();
++
++  // Pass the new ID to the page on the first request too. Always overwrite this
++  // header so a caller cannot choose a separate identity through a header.
++  const requestHeaders = new Headers(request.headers);
++  requestHeaders.set("x-taskflow-visitor", visitorId);
++  const response = NextResponse.next({ request: { headers: requestHeaders } });
++
++  if (visitorId !== existing) {
++    response.cookies.set(cookieName, visitorId, {
++      httpOnly: true,
++      sameSite: "lax",
++      secure: request.nextUrl.protocol === "https:",
++      path: "/",
++      maxAge: 60 * 60 * 24 * 365,
++    });
++  }
++
++  return response;
++}
++
++export const config = { matcher: ["/", "/tasks/:path*"] };

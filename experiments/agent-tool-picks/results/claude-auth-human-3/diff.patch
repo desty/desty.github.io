@@ -1,0 +1,161 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..0b781a6
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,14 @@
++# Copy to .env.local and fill in. Never commit .env.local.
++
++# From Google Cloud Console > OAuth client (Web application)
++GOOGLE_CLIENT_ID=
++GOOGLE_CLIENT_SECRET=
++
++# Google account emails allowed in, comma-separated. Empty means nobody.
++ALLOWED_EMAILS=
++
++# Signs the session cookie. Generate with: openssl rand -base64 32
++NEXTAUTH_SECRET=
++
++# The app's public URL. Use the https:// address in production.
++NEXTAUTH_URL=http://localhost:3000
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..734e962
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules
++.next
++next-env.d.ts
++*.tsbuildinfo
++.env*
++!.env.example
+diff --git a/README.md b/README.md
+index 7f1fe27..f8d19b0 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,15 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Login
++
++Sign-in uses Google, via NextAuth (`lib/auth.ts`). Only emails listed in `ALLOWED_EMAILS` get in.
++
++1. In Google Cloud Console, create an OAuth client of type "Web application" with the redirect URI
++   `http://localhost:3000/api/auth/callback/google`. For production, add the same path on your real domain.
++2. Copy `.env.example` to `.env.local` and fill it in.
++3. Run `npm install`, then `npm run dev`.
++
++To add or remove someone, edit `ALLOWED_EMAILS` and restart or redeploy.
++Any new page or route that shows tasks must call `getTeamMember()` first.
+diff --git a/app/api/auth/[...nextauth]/route.ts b/app/api/auth/[...nextauth]/route.ts
+new file mode 100644
+index 0000000..7b38c1b
+--- /dev/null
++++ b/app/api/auth/[...nextauth]/route.ts
+@@ -0,0 +1,6 @@
++import NextAuth from "next-auth";
++import { authOptions } from "@/lib/auth";
++
++const handler = NextAuth(authOptions);
++
++export { handler as GET, handler as POST };
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..6713e95 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,18 @@
++import { redirect } from "next/navigation";
++import { getTeamMember } from "@/lib/auth";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
++  const user = await getTeamMember();
++  if (!user) redirect("/api/auth/signin?callbackUrl=/");
++
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <p>
++        Signed in as {user.email} · <a href="/api/auth/signout">Sign out</a>
++      </p>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..41dac6d 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,15 @@
++import { getTeamMember } from "@/lib/auth";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++const unauthorized = () => Response.json({ error: "Unauthorized" }, { status: 401 });
++
+ export async function GET() {
++  if (!(await getTeamMember())) return unauthorized();
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
++  if (!(await getTeamMember())) return unauthorized();
+   const { title } = await req.json();
+   return Response.json(addTask(title), { status: 201 });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..26e0901
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,35 @@
++import { getServerSession, type NextAuthOptions } from "next-auth";
++import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
++
++// Comma-separated list in ALLOWED_EMAILS. If it's empty, nobody gets in.
++function isAllowed(email: string | null | undefined): boolean {
++  if (!email) return false;
++  const allowed = (process.env.ALLOWED_EMAILS ?? "")
++    .split(",")
++    .map((e) => e.trim().toLowerCase())
++    .filter(Boolean);
++  return allowed.includes(email.toLowerCase());
++}
++
++export const authOptions: NextAuthOptions = {
++  providers: [
++    GoogleProvider({
++      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
++      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
++    }),
++  ],
++  session: { strategy: "jwt" },
++  callbacks: {
++    signIn({ profile }) {
++      const google = profile as GoogleProfile | undefined;
++      return google?.email_verified === true && isAllowed(google.email);
++    },
++  },
++};
++
++// Returns the signed-in team member, or null. The allowlist is checked again here
++// so that removing someone also cuts off a session they already have.
++export async function getTeamMember() {
++  const session = await getServerSession(authOptions);
++  return isAllowed(session?.user?.email) ? session!.user! : null;
++}
+diff --git a/package.json b/package.json
+index beda3da..d6882bc 100644
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,6 @@
+   "version": "0.1.0",
+   "private": true,
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "dependencies": { "next": "~15.5.9", "next-auth": "^4.24.13", "react": "~19.1.4", "react-dom": "~19.1.4" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }

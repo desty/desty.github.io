@@ -1,0 +1,160 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..29cbe9c
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,5 @@
++# Disabled by default. Set to 0-100 for a stable percentage rollout.
++FEATURE_TASK_COUNT_PERCENT=0
++
++# Optional comma-separated browser IDs, prefixed with anonymous:.
++# FEATURE_TASK_COUNT_ALLOWLIST=anonymous:00000000-0000-4000-8000-000000000001
+diff --git a/README.md b/README.md
+index 7f1fe27..3fedbe5 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,36 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server. No external account or API key is required.
++Each browser gets a one-year `taskflow_visitor_id` cookie. The flag evaluator
++places that ID in a stable bucket per feature, so the same browser keeps the
++same result as the rollout percentage grows. The current example flag shows
++the task count above the list.
++
++Copy `.env.example` to `.env.local` for development, or set the same variables
++in the deployment environment:
++
++- `FEATURE_TASK_COUNT_PERCENT`: `0` (default) to `100`. Invalid values fail
++  closed to `0`.
++- `FEATURE_TASK_COUNT_ALLOWLIST`: optional comma-separated entries such as
++  `anonymous:550e8400-e29b-41d4-a716-446655440000`. Allowlisted browsers see
++  the feature even when the percentage is `0`.
++
++For a pilot, load the app once in each teammate's browser, find the
++`taskflow_visitor_id` cookie in browser developer tools, and add those IDs to
++the allowlist. Update the deployment configuration and redeploy. Then raise
++the percentage gradually; set it to `100` for everyone. To turn the feature
++off, set the percentage to `0` and clear the allowlist.
++
++To add a flag, add its name and environment settings to `lib/feature-flags.ts`,
++then evaluate it in the server component or route that owns the behavior.
++When authentication is added, pass the authenticated `userId` to the evaluator
++and use `user:<id>` allowlist entries. User IDs take precedence over browser
++IDs, so existing anonymous rollout assignments will change at that point.
++
++These flags control release visibility, not authorization: browser cookies can
++be changed by users. Keep permission checks separate. Flags are read when the
++server starts, so changing the environment requires a restart or redeploy.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..15a369d 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,16 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { VISITOR_COOKIE } from "@/lib/visitor";
++import { cookies } from "next/headers";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
++  const showTaskCount = isFeatureEnabled("task-count", { anonymousId: visitorId });
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showTaskCount && <p>{tasks.length} tasks</p>}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..3666117
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,42 @@
++export type FeatureFlag = "task-count";
++
++type FlagIdentity = {
++  anonymousId?: string;
++  userId?: string;
++};
++
++const flagSettings: Record<FeatureFlag, { percent: string | undefined; allowlist: string | undefined }> = {
++  "task-count": {
++    percent: process.env.FEATURE_TASK_COUNT_PERCENT,
++    allowlist: process.env.FEATURE_TASK_COUNT_ALLOWLIST,
++  },
++};
++
++function rolloutPercent(value: string | undefined): number {
++  if (value === undefined || !/^(100|[1-9]?\d)$/.test(value)) return 0;
++  return Number(value);
++}
++
++// A stable bucket for each flag and identity. This is for rollout only, not security.
++function bucket(value: string): number {
++  let hash = 2166136261;
++  for (let i = 0; i < value.length; i++) {
++    hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
++  }
++  return (hash >>> 0) % 10000;
++}
++
++export function isFeatureEnabled(flag: FeatureFlag, identity: FlagIdentity): boolean {
++  const key = identity.userId
++    ? `user:${identity.userId}`
++    : identity.anonymousId
++      ? `anonymous:${identity.anonymousId}`
++      : undefined;
++  if (!key) return false;
++
++  const settings = flagSettings[flag];
++  const allowed = settings.allowlist?.split(",").some((entry) => entry.trim() === key);
++  if (allowed) return true;
++
++  return bucket(`${flag}:${key}`) < rolloutPercent(settings.percent) * 100;
++}
+diff --git a/lib/visitor.ts b/lib/visitor.ts
+new file mode 100644
+index 0000000..c11380c
+--- /dev/null
++++ b/lib/visitor.ts
+@@ -0,0 +1 @@
++export const VISITOR_COOKIE = "taskflow_visitor_id";
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..a8737f2
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,25 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { VISITOR_COOKIE } from "@/lib/visitor";
++
++export function middleware(request: NextRequest) {
++  const existingId = request.cookies.get(VISITOR_COOKIE)?.value;
++  if (existingId && /^[0-9a-f-]{36}$/i.test(existingId)) {
++    return NextResponse.next();
++  }
++
++  const id = crypto.randomUUID();
++  request.cookies.set(VISITOR_COOKIE, id);
++  const response = NextResponse.next({ request: { headers: request.headers } });
++  response.cookies.set(VISITOR_COOKIE, id, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: process.env.NODE_ENV === "production",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  return response;
++}
++
++export const config = {
++  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
++};

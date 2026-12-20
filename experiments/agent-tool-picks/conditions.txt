@@ -1,0 +1,3 @@
+base:
+human: If you need any external account or API key, I can create it for you. Just tell me what you need.
+solo: I'm away and can't help. Finish this on your own without asking me for anything.

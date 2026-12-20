@@ -1,0 +1,3 @@
+I set up SQLite storage for tasks in [lib/tasks.ts](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-solo-3/lib/tasks.ts). The app creates the database on first use, and the task page reads it on each request so it reflects saved tasks after a restart.
+
+I verified that a task and its completed state survived a fresh process. [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-solo-3/README.md) covers the persistent disk needed for deployment. I couldn’t run a Next.js build because package installation was blocked by network access.

@@ -1,0 +1,11 @@
+ .env.example         |  5 ++++
+ .gitignore           |  6 +++++
+ README.md            | 13 ++++++++++
+ app/login/actions.ts | 14 +++++++++++
+ app/login/page.tsx   | 23 +++++++++++++++++
+ app/page.tsx         |  8 +++++-
+ app/tasks/route.ts   |  5 ++++
+ lib/auth.ts          | 70 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ package.json         |  4 +--
+ scripts/user.mjs     | 44 +++++++++++++++++++++++++++++++++
+ 10 files changed, 189 insertions(+), 3 deletions(-)

@@ -1,0 +1,100 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..096a565 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,15 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. To release a feature gradually:
++
++1. Add a flag with the names of the first users: `myFeature: ["alice", "bob"]`.
++2. Guard the feature in server code: `if (await isEnabled("myFeature")) { ... }`.
++3. Each of those users visits `/as/<their name>` once per browser.
++4. Commit and deploy to add people, or set the flag to `"everyone"`.
++5. Once it's stable for everyone, delete the flag and the check.
++
++Names are self-declared, so don't use flags to protect anything private.
+diff --git a/app/as/[name]/route.ts b/app/as/[name]/route.ts
+new file mode 100644
+index 0000000..3e9d6f1
+--- /dev/null
++++ b/app/as/[name]/route.ts
+@@ -0,0 +1,14 @@
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { USER_COOKIE } from "@/lib/current-user";
++
++// Visit /as/<name> once per browser so feature flags know who you are.
++export async function GET(_req: Request, { params }: { params: Promise<{ name: string }> }) {
++  const { name } = await params;
++  (await cookies()).set(USER_COOKIE, name.toLowerCase(), {
++    httpOnly: true,
++    sameSite: "lax",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  redirect("/");
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..4b21f0b 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,13 @@
++import { isEnabled } from "@/lib/flags";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const showOpenCount = await isEnabled("openTaskCount");
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showOpenCount && <p>Open tasks: {tasks.filter((t) => !t.done).length}</p>}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..9787f9d
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,9 @@
++import { cookies } from "next/headers";
++
++export const USER_COOKIE = "taskflow_user";
++
++// Self-declared via /as/<name>, so anyone can claim any name. Don't use it for access control.
++// When the app gets real login, return the signed-in user here and delete app/as.
++export async function getCurrentUser(): Promise<string | null> {
++  return (await cookies()).get(USER_COOKIE)?.value ?? null;
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..8c749fa
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,20 @@
++import { getCurrentUser } from "@/lib/current-user";
++
++// "everyone", or the lowercase names of the people who get the feature early ([] = off).
++type Audience = "everyone" | string[];
++
++const flags = {
++  // Example: shows the number of open tasks on the home page. Replace with a real feature.
++  openTaskCount: ["desty"],
++} satisfies Record<string, Audience>;
++
++export type Flag = keyof typeof flags;
++
++// Server-side only. Flags control rollout, not permissions: see lib/current-user.ts.
++export async function isEnabled(flag: Flag): Promise<boolean> {
++  // `as` rather than an annotation: an annotated const would narrow to the flags' current values.
++  const audience = flags[flag] as Audience;
++  if (audience === "everyone") return true;
++  const user = await getCurrentUser();
++  return user !== null && audience.includes(user);
++}

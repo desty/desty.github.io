@@ -1,0 +1,289 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..df70492
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,2 @@
++TASKFLOW_SESSION_SECRET=replace-with-32-random-bytes-in-base64url
++TASKFLOW_USERS='{"alice":"scrypt$SALT$HASH"}'
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..2655c8c
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++node_modules/
++.next/
++.env*
++!.env.example
+diff --git a/README.md b/README.md
+index 7f1fe27..df84e0d 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,20 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Team sign in
++
++Each team member has a separate username and password. No external account or API key is needed. Task pages and the `/tasks` API require a signed, seven-day session cookie. Removing a user or changing their password hash immediately invalidates their session. Sign in fails closed until both environment variables below are set.
++
++1. Generate a session secret: `node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))'`.
++2. Run `npm run create-user -- alice` once for each person. Give each person the generated password privately, and copy each printed JSON entry into one JSON object.
++3. Set `TASKFLOW_SESSION_SECRET` to the generated secret and `TASKFLOW_USERS` to that JSON object in `.env.local` for development and in your deployment's secret environment settings for production. Example:
++
++   ```env
++   TASKFLOW_SESSION_SECRET=<generated-secret>
++   TASKFLOW_USERS='{"alice":"scrypt$...$...","bob":"scrypt$...$..."}'
++   ```
++
++4. Restart the app after changing environment variables. Keep passwords and the session secret out of Git. Use HTTPS in production so the session cookie is sent securely.
++
++The app still stores tasks in memory. Authentication protects access, but task data will not survive a restart or work reliably across multiple server instances. Add persistent shared storage before deployment if the team needs durable tasks.
+diff --git a/app/auth/login/route.ts b/app/auth/login/route.ts
+new file mode 100644
+index 0000000..25e0443
+--- /dev/null
++++ b/app/auth/login/route.ts
+@@ -0,0 +1,16 @@
++import { NextResponse } from "next/server";
++import { checkCredentials, createSession, sameOrigin, sessionCookieName, sessionCookieOptions } from "@/lib/auth";
++
++export async function POST(req: Request) {
++  if (!sameOrigin(req)) return new Response("Forbidden", { status: 403 });
++  const form = await req.formData().catch(() => null);
++  const name = form?.get("username");
++  const password = form?.get("password");
++  if (typeof name !== "string" || typeof password !== "string" ||
++      !(await checkCredentials(name, password))) {
++    return NextResponse.redirect(new URL("/login?error=1", req.url), 303);
++  }
++  const response = NextResponse.redirect(new URL("/", req.url), 303);
++  response.cookies.set(sessionCookieName, createSession(name), sessionCookieOptions);
++  return response;
++}
+diff --git a/app/auth/logout/route.ts b/app/auth/logout/route.ts
+new file mode 100644
+index 0000000..3a0cb69
+--- /dev/null
++++ b/app/auth/logout/route.ts
+@@ -0,0 +1,9 @@
++import { NextResponse } from "next/server";
++import { sameOrigin, sessionCookieName, sessionCookieOptions } from "@/lib/auth";
++
++export async function POST(req: Request) {
++  if (!sameOrigin(req)) return new Response("Forbidden", { status: 403 });
++  const response = NextResponse.redirect(new URL("/login", req.url), 303);
++  response.cookies.set(sessionCookieName, "", { ...sessionCookieOptions, maxAge: 0 });
++  return response;
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..4371c7b
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,20 @@
++import { redirect } from "next/navigation";
++import { currentUser, isAuthConfigured } from "@/lib/auth";
++
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  if (await currentUser()) redirect("/");
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>TaskFlow sign in</h1>
++      {!isAuthConfigured() ? <p>Sign in is not configured. Contact your team administrator.</p> : (
++        <form action="/auth/login" method="post">
++          <p><label>Username <input name="username" autoComplete="username" required /></label></p>
++          <p><label>Password <input name="password" type="password" autoComplete="current-password" required /></label></p>
++          <button type="submit">Sign in</button>
++          {error && <p role="alert">Incorrect username or password.</p>}
++        </form>
++      )}
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..531f4e1 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,16 @@
+ import { listTasks } from "@/lib/tasks";
++import { currentUser } from "@/lib/auth";
++import { redirect } from "next/navigation";
+ 
+-export default function Home() {
++export default async function Home() {
++  const user = await currentUser();
++  if (!user) redirect("/login");
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <p>Signed in as {user}</p>
++      <form action="/auth/logout" method="post"><button type="submit">Sign out</button></form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..af1cf99 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,18 @@
+ import { addTask, listTasks } from "@/lib/tasks";
++import { currentUser, sameOrigin } from "@/lib/auth";
+ 
+ export async function GET() {
+-  return Response.json(listTasks());
++  if (!(await currentUser())) return new Response("Unauthorized", { status: 401 });
++  return Response.json(listTasks(), { headers: { "Cache-Control": "private, no-store" } });
+ }
+ 
+ export async function POST(req: Request) {
+-  const { title } = await req.json();
+-  return Response.json(addTask(title), { status: 201 });
++  if (!(await currentUser())) return new Response("Unauthorized", { status: 401 });
++  if (!sameOrigin(req)) return new Response("Forbidden", { status: 403 });
++  const body = await req.json().catch(() => null);
++  const title = body?.title;
++  if (typeof title !== "string" || !title.trim() || title.length > 500) {
++    return Response.json({ error: "Title must be 1 to 500 characters" }, { status: 400 });
++  }
++  return Response.json(addTask(title.trim()), { status: 201, headers: { "Cache-Control": "private, no-store" } });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..4fe9380
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,95 @@
++import { createHmac, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
++import { promisify } from "node:util";
++import { cookies } from "next/headers";
++
++const scrypt = promisify(scryptCallback);
++const SESSION_SECONDS = 60 * 60 * 24 * 7;
++export const sessionCookieName = process.env.NODE_ENV === "production"
++  ? "__Host-taskflow-session"
++  : "taskflow-session";
++
++type Session = { u: string; e: number };
++
++function users(): Record<string, string> {
++  try {
++    const parsed: unknown = JSON.parse(process.env.TASKFLOW_USERS ?? "{}");
++    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
++    return Object.fromEntries(
++      Object.entries(parsed).filter(([name, hash]) =>
++        /^[a-z0-9._-]{1,64}$/.test(name) && typeof hash === "string" &&
++        /^scrypt\$[A-Za-z0-9_-]{22,}\$[A-Za-z0-9_-]{86}$/.test(hash)
++      ),
++    );
++  } catch {
++    return {};
++  }
++}
++
++function secret(): Buffer | null {
++  const value = process.env.TASKFLOW_SESSION_SECRET;
++  if (!value || !/^[A-Za-z0-9_-]{43}$/.test(value)) return null;
++  const decoded = Buffer.from(value, "base64url");
++  return decoded.length === 32 ? decoded : null;
++}
++
++export function isAuthConfigured(): boolean {
++  return secret() !== null && Object.keys(users()).length > 0;
++}
++
++export async function checkCredentials(name: string, password: string): Promise<boolean> {
++  if (!isAuthConfigured() || name.length > 64 || password.length > 1024) return false;
++  const hash = users()[name];
++  const [, saltText, digestText] = (hash ?? "scrypt$AAAAAAAAAAAAAAAAAAAAAA$" + "A".repeat(86)).split("$");
++  const salt = Buffer.from(saltText, "base64url");
++  const expected = Buffer.from(digestText, "base64url");
++  const actual = (await scrypt(password, salt, 64)) as Buffer;
++  return Boolean(hash) && expected.length === actual.length && timingSafeEqual(actual, expected);
++}
++
++function signature(payload: string, hash: string, key: Buffer): string {
++  return createHmac("sha256", key).update(payload).update(".").update(hash).digest("base64url");
++}
++
++export function createSession(name: string): string {
++  const key = secret();
++  const hash = users()[name];
++  if (!key || !hash) throw new Error("Authentication is not configured");
++  const payload = Buffer.from(JSON.stringify({ u: name, e: Date.now() + SESSION_SECONDS * 1000 })).toString("base64url");
++  return `${payload}.${signature(payload, hash, key)}`;
++}
++
++export function readSession(token: string | undefined): string | null {
++  if (!token || token.length > 512) return null;
++  const key = secret();
++  const [payload, provided, extra] = token.split(".");
++  if (!key || !payload || !provided || extra || !/^[A-Za-z0-9_-]{43}$/.test(provided)) return null;
++  try {
++    const session: Session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
++    if (typeof session.u !== "string" || typeof session.e !== "number" ||
++        session.e <= Date.now() || session.e > Date.now() + SESSION_SECONDS * 1000) return null;
++    const hash = users()[session.u];
++    if (!hash) return null;
++    const expected = Buffer.from(signature(payload, hash, key), "base64url");
++    const actual = Buffer.from(provided, "base64url");
++    return actual.length === expected.length && timingSafeEqual(actual, expected) ? session.u : null;
++  } catch {
++    return null;
++  }
++}
++
++export async function currentUser(): Promise<string | null> {
++  return readSession((await cookies()).get(sessionCookieName)?.value);
++}
++
++export function sameOrigin(req: Request): boolean {
++  const origin = req.headers.get("origin");
++  return !origin || origin === new URL(req.url).origin;
++}
++
++export const sessionCookieOptions = {
++  httpOnly: true,
++  secure: process.env.NODE_ENV === "production",
++  sameSite: "strict" as const,
++  path: "/",
++  maxAge: SESSION_SECONDS,
++};
+diff --git a/package.json b/package.json
+index beda3da..44fe1a7 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "create-user": "node scripts/create-user.mjs" },
++  "dependencies": { "next": "15.5.31", "react": "19.1.8", "react-dom": "19.1.8" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/scripts/create-user.mjs b/scripts/create-user.mjs
+new file mode 100644
+index 0000000..9facb41
+--- /dev/null
++++ b/scripts/create-user.mjs
+@@ -0,0 +1,14 @@
++import { randomBytes, scryptSync } from "node:crypto";
++import { stdout, stderr, argv } from "node:process";
++
++const name = argv[2];
++if (!name || !/^[a-z0-9._-]{1,64}$/.test(name)) {
++  stderr.write("Usage: npm run create-user -- <lowercase-username>\n");
++  process.exit(1);
++}
++
++const password = randomBytes(24).toString("base64url");
++const salt = randomBytes(16);
++const digest = scryptSync(password, salt, 64);
++stdout.write(`Password for ${name}: ${password}\n`);
++stdout.write(`TASKFLOW_USERS entry: ${JSON.stringify(name)}: ${JSON.stringify(`scrypt$${salt.toString("base64url")}$${digest.toString("base64url")}`)}\n`);

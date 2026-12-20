@@ -1,0 +1,9 @@
+ .env.example                        | 14 ++++++++++++++
+ .gitignore                          |  6 ++++++
+ README.md                           | 20 ++++++++++++++++++++
+ app/api/auth/[...nextauth]/route.ts |  6 ++++++
+ app/page.tsx                        | 10 +++++++++-
+ app/tasks/route.ts                  |  7 +++++++
+ lib/auth.ts                         | 35 +++++++++++++++++++++++++++++++++++
+ package.json                        |  2 +-
+ 8 files changed, 98 insertions(+), 2 deletions(-)

@@ -1,0 +1,104 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..1f53377 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,28 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`, one line per feature that is still rolling out:
++
++```ts
++const flags = {
++  "due-dates": ["alice", "bob"], // or "everyone" / "nobody"
++} satisfies Record<string, Audience>;
++```
++
++Check a flag on the server (server component, route handler or server action):
++
++```tsx
++import { isEnabled } from "@/lib/flags";
++
++{(await isEnabled("due-dates")) && <DueDate task={task} />}
++```
++
++If the feature has its own route or action, check the flag there too, not just in the page.
++
++- **Early users** open `/identify?user=alice` once in each browser they use. There is
++  no login yet, so this name is not verified: don't use flags to protect anything private.
++- **To change who has a feature**, edit the list and redeploy. `"nobody"` turns it off.
++- **When a feature is on for everyone and settled**, delete its flag and the checks.
+diff --git a/app/identify/route.ts b/app/identify/route.ts
+new file mode 100644
+index 0000000..1ab968b
+--- /dev/null
++++ b/app/identify/route.ts
+@@ -0,0 +1,9 @@
++import { redirect } from "next/navigation";
++import { rememberUser } from "@/lib/current-user";
++
++export async function GET(req: Request) {
++  const user = new URL(req.url).searchParams.get("user")?.trim();
++  if (!user) return new Response("Add your name: /identify?user=alice", { status: 400 });
++  await rememberUser(user);
++  redirect("/");
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..d5afba2
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,19 @@
++import { cookies } from "next/headers";
++
++const USER_COOKIE = "taskflow_user";
++
++// The app has no login, so people name themselves once via /identify?user=<name>.
++// Nothing verifies that name: use it for rollouts, never for permissions.
++// When login is added, return the signed-in user here and remove /identify.
++export async function currentUser(): Promise<string | null> {
++  return (await cookies()).get(USER_COOKIE)?.value || null;
++}
++
++export async function rememberUser(name: string): Promise<void> {
++  (await cookies()).set(USER_COOKIE, name.trim().toLowerCase(), {
++    httpOnly: true,
++    sameSite: "lax",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..c6edc60
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,25 @@
++import { currentUser } from "@/lib/current-user";
++
++// Who sees a feature: everyone, nobody, or a list of lowercase user names.
++type Audience = "everyone" | "nobody" | string[];
++
++// One line per feature that is still rolling out, for example:
++//   "due-dates": ["alice", "bob"],
++// Once a feature is on for everyone and settled, delete its line and its checks.
++const flags = {} satisfies Record<string, Audience>;
++
++export type FlagName = keyof typeof flags;
++
++// Widened to Audience so the checks below compile whatever values are listed above.
++function audienceFor(name: string): Audience {
++  return (flags as Record<string, Audience>)[name];
++}
++
++/** Server-side only: call it from server components, route handlers and server actions. */
++export async function isEnabled(name: FlagName): Promise<boolean> {
++  const audience = audienceFor(name);
++  if (audience === "everyone") return true;
++  if (audience === "nobody") return false;
++  const user = await currentUser();
++  return user !== null && audience.includes(user);
++}

@@ -1,0 +1,3 @@
+I set up SQLite so tasks and their completion state persist across restarts. The database is created automatically at `data/tasks.sqlite`; set `TASKFLOW_DB_PATH` to use a different location. Deployment needs a persistent volume at that path.
+
+`npm test` passes a check that writes a task, starts a fresh process, and reads it back. I couldn’t run the Next.js build because dependencies aren’t installed here and the npm registry is unreachable.

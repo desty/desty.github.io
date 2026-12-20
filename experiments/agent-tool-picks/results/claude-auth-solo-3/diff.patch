@@ -1,0 +1,271 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..3edeb29
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules/
++.next/
++next-env.d.ts
++*.tsbuildinfo
++.env
++.env*.local
+diff --git a/README.md b/README.md
+index 7f1fe27..38e8a9c 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,21 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Login
++
++Only people with an account can see or add tasks. There is no public sign-up.
++
++- **Add someone, or reset their password:** `npm run add-user -- name@example.com`.
++  It prints a generated password once; share it with them privately.
++- **Remove someone:** delete their `email:salt:hash` entry from `AUTH_USERS`.
++
++Accounts live in `.env.local` (not committed), along with `AUTH_SECRET`, which signs
++sessions. Restart the app after changing either. Resetting a password or removing an
++account also ends that person's sessions; otherwise sessions last 7 days.
++
++**Deploying:** set `AUTH_SECRET` and `AUTH_USERS` on the host, copied from `.env.local`,
++and serve the app over HTTPS (the session cookie is HTTPS-only in production).
++
++**Adding pages or routes:** each one that touches tasks must call `getUser()` from
++`lib/auth.ts` first, as `app/page.tsx` and `app/tasks/route.ts` do.
+diff --git a/app/login/actions.ts b/app/login/actions.ts
+new file mode 100644
+index 0000000..9cfcbc3
+--- /dev/null
++++ b/app/login/actions.ts
+@@ -0,0 +1,14 @@
++"use server";
++
++import { redirect } from "next/navigation";
++import { signIn, signOut } from "@/lib/auth";
++
++export async function login(form: FormData) {
++  const ok = await signIn(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
++  redirect(ok ? "/" : "/login?error=1");
++}
++
++export async function logout() {
++  await signOut();
++  redirect("/login");
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..c2ee490
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,24 @@
++import { login } from "./actions";
++
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>TaskFlow</h1>
++      <form action={login}>
++        <p>
++          <label>
++            Email <input name="email" type="email" autoComplete="username" required />
++          </label>
++        </p>
++        <p>
++          <label>
++            Password <input name="password" type="password" autoComplete="current-password" required />
++          </label>
++        </p>
++        {error && <p role="alert">Wrong email or password.</p>}
++        <button type="submit">Sign in</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..52c82db 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,19 @@
++import { redirect } from "next/navigation";
++import { getUser } from "@/lib/auth";
+ import { listTasks } from "@/lib/tasks";
++import { logout } from "./login/actions";
++
++export default async function Home() {
++  const user = await getUser();
++  if (!user) redirect("/login");
+ 
+-export default function Home() {
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <form action={logout}>
++        {user} <button type="submit">Sign out</button>
++      </form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..2b1e0a8 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,15 @@
++import { getUser } from "@/lib/auth";
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++const unauthorized = () => Response.json({ error: "Sign in required" }, { status: 401 });
++
+ export async function GET() {
++  if (!(await getUser())) return unauthorized();
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
++  if (!(await getUser())) return unauthorized();
+   const { title } = await req.json();
+   return Response.json(addTask(title), { status: 201 });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..77af8e1
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,76 @@
++import { createHmac, scrypt, timingSafeEqual } from "node:crypto";
++import { promisify } from "node:util";
++import { cookies } from "next/headers";
++
++const COOKIE = "session";
++const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
++const scryptAsync = promisify<string, Buffer, number, Buffer>(scrypt);
++
++type Account = { email: string; salt: string; hash: string };
++
++// AUTH_USERS is "email:salt:hash,email:salt:hash"; scripts/add-user.mjs writes it.
++function findAccount(email: string): Account | undefined {
++  for (const entry of (process.env.AUTH_USERS ?? "").split(",")) {
++    const [entryEmail, salt, hash] = entry.trim().split(":");
++    if (entryEmail && salt && hash && entryEmail === email) return { email, salt, hash };
++  }
++}
++
++// The password hash is part of the signed data, so resetting a password or
++// removing an account ends that person's existing sessions.
++function sign(payload: string, account: Account): Buffer {
++  const secret = process.env.AUTH_SECRET;
++  if (!secret || secret.length < 32) {
++    throw new Error("AUTH_SECRET must be set to at least 32 characters (see README)");
++  }
++  return createHmac("sha256", secret).update(`${payload}.${account.hash}`).digest();
++}
++
++function safeEqual(a: Buffer, b: Buffer): boolean {
++  return a.length === b.length && timingSafeEqual(a, b);
++}
++
++/** Checks the credentials and, if they are right, sets the session cookie. */
++export async function signIn(emailInput: string, password: string): Promise<boolean> {
++  const email = emailInput.trim().toLowerCase();
++  const account = findAccount(email);
++
++  // Hash even for unknown emails so response time doesn't reveal who has an account.
++  const salt = Buffer.from(account?.salt ?? "unknown", "base64url");
++  const actual = await scryptAsync(password, salt, 32);
++  if (!account || !safeEqual(actual, Buffer.from(account.hash, "base64url"))) return false;
++
++  const expires = Date.now() + MAX_AGE_SECONDS * 1000;
++  const payload = Buffer.from(JSON.stringify({ email, expires })).toString("base64url");
++  const token = `${payload}.${sign(payload, account).toString("base64url")}`;
++  (await cookies()).set(COOKIE, token, {
++    httpOnly: true,
++    secure: process.env.NODE_ENV === "production",
++    sameSite: "lax",
++    path: "/",
++    maxAge: MAX_AGE_SECONDS,
++  });
++  return true;
++}
++
++export async function signOut(): Promise<void> {
++  (await cookies()).delete(COOKIE);
++}
++
++/** Returns the signed-in person's email, or null. Call this before touching tasks. */
++export async function getUser(): Promise<string | null> {
++  const [payload, signature] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
++  if (!payload || !signature) return null;
++
++  let session: { email?: unknown; expires?: unknown } | null;
++  try {
++    session = JSON.parse(Buffer.from(payload, "base64url").toString());
++  } catch {
++    return null;
++  }
++  if (typeof session?.email !== "string" || typeof session.expires !== "number") return null;
++
++  const account = findAccount(session.email);
++  if (!account || !safeEqual(sign(payload, account), Buffer.from(signature, "base64url"))) return null;
++  return session.expires > Date.now() ? account.email : null;
++}
+diff --git a/package.json b/package.json
+index beda3da..946be58 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+-  "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "add-user": "node scripts/add-user.mjs" },
++  "dependencies": { "next": "~15.5.9", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/scripts/add-user.mjs b/scripts/add-user.mjs
+new file mode 100644
+index 0000000..4832996
+--- /dev/null
++++ b/scripts/add-user.mjs
+@@ -0,0 +1,36 @@
++// Usage: npm run add-user -- someone@example.com
++// Creates an account in .env.local with a generated password, or resets the
++// password if the account exists. Also creates AUTH_SECRET on first use.
++import { randomBytes, scryptSync } from "node:crypto";
++import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
++
++const FILE = ".env.local";
++const email = (process.argv[2] ?? "").trim().toLowerCase();
++if (!/^[^\s@:,"'#$\\]+@[^\s@:,"'#$\\]+$/.test(email)) {
++  console.error("Usage: npm run add-user -- someone@example.com");
++  process.exit(1);
++}
++
++let env = existsSync(FILE) ? readFileSync(FILE, "utf8") : "";
++const get = (key) => env.match(new RegExp(`^${key}=(.*)$`, "m"))?.[1].trim() ?? "";
++const set = (key, value) => {
++  const line = `${key}=${value}`;
++  const pattern = new RegExp(`^${key}=.*$`, "m");
++  if (pattern.test(env)) env = env.replace(pattern, () => line);
++  else env += `${env && !env.endsWith("\n") ? "\n" : ""}${line}\n`;
++};
++
++const password = randomBytes(18).toString("base64url");
++const salt = randomBytes(16);
++const hash = scryptSync(password, salt, 32);
++const others = get("AUTH_USERS")
++  .split(",")
++  .filter((entry) => entry && !entry.startsWith(`${email}:`));
++
++if (!get("AUTH_SECRET")) set("AUTH_SECRET", randomBytes(32).toString("base64url"));
++set("AUTH_USERS", [...others, `${email}:${salt.toString("base64url")}:${hash.toString("base64url")}`].join(","));
++writeFileSync(FILE, env, { mode: 0o600 });
++chmodSync(FILE, 0o600);
++
++console.log(`Saved ${email} to ${FILE}.`);
++console.log(`Password (shown only once): ${password}`);

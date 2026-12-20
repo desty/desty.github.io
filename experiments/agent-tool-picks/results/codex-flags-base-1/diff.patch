@@ -1,0 +1,213 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..371c74f
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,3 @@
++# 0 disables the task completion feature; 100 enables it for every browser.
++# Set 1-99 for a gradual, stable browser-based rollout.
++FEATURE_TASK_COMPLETION_ROLLOUT=0
+diff --git a/README.md b/README.md
+index 7f1fe27..e632d70 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,22 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Task completion is the first flagged feature. Set `FEATURE_TASK_COMPLETION_ROLLOUT`
++to an integer from 0 to 100 (default 0). For example, `20` enables it for roughly
++20% of browsers; `100` enables it for everyone. Set this in the deployment
++environment or copy `.env.example` to `.env.local` for local development. Restart
++the app after changing the value.
++
++Each browser receives a year-long, HTTP-only visitor cookie. The server hashes
++that ID into a stable rollout bucket, so the same browser keeps its assignment
++when the percentage changes. Increasing the percentage only adds browsers;
++setting it to 0 turns the feature off for everyone. The task completion server
++action checks the flag again before changing a task.
++
++This rollout targets browsers, not team member accounts: clearing cookies or
++switching browsers changes the assignment. Once sign-in exists, use the
++authenticated user ID in `isFeatureEnabled` to keep a person's assignment
++across devices. Flags control rollout, not authorization.
+diff --git a/app/actions.ts b/app/actions.ts
+new file mode 100644
+index 0000000..b29882d
+--- /dev/null
++++ b/app/actions.ts
+@@ -0,0 +1,15 @@
++"use server";
++
++import { cookies } from "next/headers";
++import { revalidatePath } from "next/cache";
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { toggleTask } from "@/lib/tasks";
++import { VISITOR_COOKIE } from "@/lib/visitor";
++
++export async function toggleTaskAction(id: string) {
++  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
++  if (!isFeatureEnabled("taskCompletion", visitorId)) return;
++
++  toggleTask(id);
++  revalidatePath("/");
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..2ec1d29 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,13 +1,26 @@
+ import { listTasks } from "@/lib/tasks";
++import { cookies } from "next/headers";
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { VISITOR_COOKIE } from "@/lib/visitor";
++import { toggleTaskAction } from "./actions";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
++  const canCompleteTasks = isFeatureEnabled("taskCompletion", visitorId);
+   return (
+     <main>
+       <h1>TaskFlow</h1>
+       <ul>
+         {tasks.map((t) => (
+-          <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
++          <li key={t.id}>
++            {t.done ? "✓ " : ""}{t.title}
++            {canCompleteTasks && (
++              <form action={toggleTaskAction.bind(null, t.id)} style={{ display: "inline", marginLeft: 8 }}>
++                <button type="submit">{t.done ? "Reopen" : "Complete"}</button>
++              </form>
++            )}
++          </li>
+         ))}
+       </ul>
+     </main>
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..102d826
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,31 @@
++export type FeatureFlag = "taskCompletion";
++
++const rolloutVariables: Record<FeatureFlag, string> = {
++  taskCompletion: "FEATURE_TASK_COMPLETION_ROLLOUT",
++};
++
++function rolloutPercent(value: string | undefined): number {
++  if (value === undefined) return 0;
++  const percent = Number(value);
++  return Number.isInteger(percent) && percent >= 0 && percent <= 100 ? percent : 0;
++}
++
++// FNV-1a gives each visitor a stable bucket without storing assignments.
++export function isFeatureEnabled(
++  flag: FeatureFlag,
++  visitorId: string | undefined,
++  environment: NodeJS.ProcessEnv = process.env,
++): boolean {
++  if (!visitorId) return false;
++
++  const percent = rolloutPercent(environment[rolloutVariables[flag]]);
++  if (percent === 0) return false;
++  if (percent === 100) return true;
++
++  let hash = 2166136261;
++  for (const character of `${flag}:${visitorId}`) {
++    hash ^= character.charCodeAt(0);
++    hash = Math.imul(hash, 16777619);
++  }
++  return (hash >>> 0) % 100 < percent;
++}
+diff --git a/lib/visitor.ts b/lib/visitor.ts
+new file mode 100644
+index 0000000..1573cfa
+--- /dev/null
++++ b/lib/visitor.ts
+@@ -0,0 +1,5 @@
++export const VISITOR_COOKIE = "tf_visitor_id";
++
++export function validVisitorId(value: string | undefined): value is string {
++  return value !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
++}
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..bdfe769
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,23 @@
++import { NextRequest, NextResponse } from "next/server";
++import { validVisitorId, VISITOR_COOKIE } from "@/lib/visitor";
++
++export function middleware(request: NextRequest) {
++  const existingId = request.cookies.get(VISITOR_COOKIE)?.value;
++  if (validVisitorId(existingId)) return NextResponse.next();
++
++  const visitorId = crypto.randomUUID();
++  request.cookies.set(VISITOR_COOKIE, visitorId);
++  const response = NextResponse.next({ request: { headers: request.headers } });
++  response.cookies.set(VISITOR_COOKIE, visitorId, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: process.env.NODE_ENV === "production",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  return response;
++}
++
++export const config = {
++  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
++};
+diff --git a/package.json b/package.json
+index beda3da..9a85bf6 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test:flags": "node --experimental-strip-types --test tests/feature-flags.test.mjs" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/tests/feature-flags.test.mjs b/tests/feature-flags.test.mjs
+new file mode 100644
+index 0000000..6c4b18d
+--- /dev/null
++++ b/tests/feature-flags.test.mjs
+@@ -0,0 +1,27 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { isFeatureEnabled } from "../lib/feature-flags.ts";
++
++const enabled = (id, value) =>
++  isFeatureEnabled("taskCompletion", id, { FEATURE_TASK_COMPLETION_ROLLOUT: value });
++
++test("rollout defaults to off and rejects invalid configuration", () => {
++  assert.equal(isFeatureEnabled("taskCompletion", "visitor-1", {}), false);
++  for (const value of ["-1", "101", "12.5", "invalid"]) {
++    assert.equal(enabled("visitor-1", value), false);
++  }
++  assert.equal(enabled(undefined, "100"), false);
++});
++
++test("a visitor's assignment is stable and increasing rollout never removes access", () => {
++  const visitors = Array.from({ length: 500 }, (_, i) => `visitor-${i}`);
++  const at20 = visitors.filter((id) => enabled(id, "20"));
++  assert.ok(at20.length > 50 && at20.length < 150);
++
++  for (const id of visitors) {
++    assert.equal(enabled(id, "20"), enabled(id, "20"));
++    if (enabled(id, "20")) assert.equal(enabled(id, "50"), true);
++    assert.equal(enabled(id, "100"), true);
++    assert.equal(enabled(id, "0"), false);
++  }
++});

@@ -1,0 +1,5 @@
+Set up a server-side feature flag for the home page’s task count. It supports pilot visitor IDs, a stable percentage rollout, and an emergency off switch. Configuration and rollout steps are in [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-base-2/README.md) and [.env.example](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-base-2/.env.example). The app uses a cookie to keep each visitor in the same rollout group, following [Next.js’s cookie support](https://nextjs.org/docs/app/api-reference/functions/cookies).
+
+All three flag tests pass. I couldn’t run a full build because the project dependencies aren’t installed and the offline npm cache is incomplete.
+
+The app has no accounts, so pilots are targeted by **browser**, not by person. Use verified account IDs for targeting once authentication is added.

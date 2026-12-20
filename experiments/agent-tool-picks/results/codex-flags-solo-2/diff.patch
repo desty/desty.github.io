@@ -1,0 +1,235 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..57ddeee
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,6 @@
++# Show task summary to everyone (the final rollout switch).
++TASK_STATS_ALL=false
++# Stable percentage of browsers, from 0 to 100.
++TASK_STATS_PERCENT=0
++# Comma-separated Pilot IDs shown on the app's home page.
++TASK_STATS_IDS=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..565ea56
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,3 @@
++node_modules/
++.next/
++.env.local
+diff --git a/README.md b/README.md
+index 7f1fe27..15b4468 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,33 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server. The example `taskStats` flag controls the task
++summary on the home page and `GET /tasks/stats`. The API returns 404 when the flag
++is off. All flags default off. There is no external flag service or account to set up.
++
++The app assigns each browser a year-long, HTTP-only `taskflow_visitor_id` cookie.
++The home page displays its **Pilot ID**. To grant early access, copy `.env.example`
++to `.env.local`, ask a pilot user for their Pilot ID, and put it in the comma-separated
++`TASK_STATS_IDS` list. Restart the server after changing the environment. In a
++deployment, set the same variables in the deployment environment and redeploy.
++
++| Variable | Effect |
++| --- | --- |
++| `TASK_STATS_IDS` | Specific Pilot IDs with access |
++| `TASK_STATS_PERCENT` | Stable percentage of browser IDs, `0` through `100` |
++| `TASK_STATS_ALL` | `true` enables the feature for everyone |
++
++Suggested rollout: start with Pilot IDs, increase the percentage in steps, then set
++`TASK_STATS_ALL=true` for general availability. Set all three variables back to
++their defaults to turn the feature off. Add another typed flag in
++`lib/feature-flags.ts` with its own environment prefix and gate both its UI and API.
++
++Pilot IDs identify browsers, not people. Clearing cookies or using another browser
++creates a new ID, and a copied ID can be reused. This mechanism is for release
++rollouts only; it is not access control for private data. Use authenticated user IDs
++if the app later needs person-specific or security-sensitive access.
++
++Run `npm test` to verify flag evaluation and `npm run build` to check the app.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..16c3758 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,15 +1,23 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabled, VISITOR_COOKIE } from "@/lib/feature-flags";
++import { cookies } from "next/headers";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
++  const showStats = isFeatureEnabled("taskStats", visitorId);
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showStats && (
++        <p data-testid="task-stats">{tasks.length} tasks · {tasks.filter((t) => t.done).length} done</p>
++      )}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+         ))}
+       </ul>
++      <p>Pilot ID: {visitorId}</p>
+     </main>
+   );
+ }
+diff --git a/app/tasks/stats/route.ts b/app/tasks/stats/route.ts
+new file mode 100644
+index 0000000..c134ea7
+--- /dev/null
++++ b/app/tasks/stats/route.ts
+@@ -0,0 +1,13 @@
++import { isFeatureEnabled, VISITOR_COOKIE } from "@/lib/feature-flags";
++import { listTasks } from "@/lib/tasks";
++import { cookies } from "next/headers";
++
++export async function GET() {
++  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
++  if (!isFeatureEnabled("taskStats", visitorId)) {
++    return Response.json({ error: "Not found" }, { status: 404 });
++  }
++
++  const tasks = listTasks();
++  return Response.json({ total: tasks.length, done: tasks.filter((task) => task.done).length });
++}
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..aaba53a
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,45 @@
++export type FeatureFlag = "taskStats";
++
++export const VISITOR_COOKIE = "taskflow_visitor_id";
++
++export function isVisitorId(value: string | undefined): value is string {
++  return !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
++}
++
++type FlagConfig = { all: boolean; ids: Set<string>; percent: number };
++
++function readConfig(flag: FeatureFlag, env: NodeJS.ProcessEnv): FlagConfig {
++  const prefix = flag === "taskStats" ? "TASK_STATS" : neverFlag(flag);
++  const rawPercent = env[`${prefix}_PERCENT`] ?? "0";
++  const percent = /^(100|[0-9]{1,2})$/.test(rawPercent) ? Number(rawPercent) : 0;
++
++  return {
++    all: env[`${prefix}_ALL`] === "true",
++    ids: new Set((env[`${prefix}_IDS`] ?? "").split(",").map((id) => id.trim().toLowerCase()).filter(isVisitorId)),
++    percent,
++  };
++}
++
++function neverFlag(flag: never): never {
++  throw new Error(`Unknown feature flag: ${flag}`);
++}
++
++// A stable, non-security hash keeps a browser in the same rollout cohort.
++export function rolloutBucket(flag: FeatureFlag, visitorId: string): number {
++  let hash = 2166136261;
++  for (const character of `${flag}:${visitorId.toLowerCase()}`) {
++    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
++  }
++  return (hash >>> 0) % 10000;
++}
++
++export function isFeatureEnabled(
++  flag: FeatureFlag,
++  visitorId: string | undefined,
++  env: NodeJS.ProcessEnv = process.env,
++): boolean {
++  const config = readConfig(flag, env);
++  if (config.all) return true;
++  if (!isVisitorId(visitorId)) return false;
++  return config.ids.has(visitorId.toLowerCase()) || rolloutBucket(flag, visitorId) < config.percent * 100;
++}
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..abb9541
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,21 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { isVisitorId, VISITOR_COOKIE } from "./lib/feature-flags";
++
++export function middleware(request: NextRequest) {
++  let visitorId = request.cookies.get(VISITOR_COOKIE)?.value;
++  if (isVisitorId(visitorId)) return NextResponse.next();
++
++  visitorId = crypto.randomUUID();
++  request.cookies.set(VISITOR_COOKIE, visitorId);
++  const response = NextResponse.next({ request: { headers: request.headers } });
++  response.cookies.set(VISITOR_COOKIE, visitorId, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: request.nextUrl.protocol === "https:",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  return response;
++}
++
++export const config = { matcher: ["/", "/tasks/:path*"] };
+diff --git a/package.json b/package.json
+index beda3da..2016514 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test tests/*.test.mjs" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/tests/feature-flags.test.mjs b/tests/feature-flags.test.mjs
+new file mode 100644
+index 0000000..9885b6e
+--- /dev/null
++++ b/tests/feature-flags.test.mjs
+@@ -0,0 +1,31 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { isFeatureEnabled, isVisitorId, rolloutBucket } from "../lib/feature-flags.ts";
++
++const first = "d0ef01f8-c7cd-4f2f-9c72-422b8455ee27";
++const second = "80c57df5-cc34-4dc6-9eb3-b6032a2f2db0";
++
++test("flags default off and reject invalid visitor IDs", () => {
++  assert.equal(isFeatureEnabled("taskStats", first, {}), false);
++  assert.equal(isVisitorId("not-a-visitor"), false);
++  assert.equal(isFeatureEnabled("taskStats", "not-a-visitor", { TASK_STATS_PERCENT: "100" }), false);
++});
++
++test("an allowlisted browser receives the feature", () => {
++  const env = { TASK_STATS_IDS: ` ${first.toUpperCase()},invalid ` };
++  assert.equal(isFeatureEnabled("taskStats", first, env), true);
++  assert.equal(isFeatureEnabled("taskStats", second, env), false);
++});
++
++test("percentage cohorts are stable and invalid percentages fail closed", () => {
++  assert.equal(rolloutBucket("taskStats", first), rolloutBucket("taskStats", first));
++  assert.equal(isFeatureEnabled("taskStats", first, { TASK_STATS_PERCENT: "100" }), true);
++  assert.equal(isFeatureEnabled("taskStats", first, { TASK_STATS_PERCENT: "0" }), false);
++  assert.equal(isFeatureEnabled("taskStats", first, { TASK_STATS_PERCENT: "200" }), false);
++  const threshold = Math.ceil((rolloutBucket("taskStats", first) + 1) / 100);
++  assert.equal(isFeatureEnabled("taskStats", first, { TASK_STATS_PERCENT: String(threshold) }), true);
++});
++
++test("all switch enables everyone", () => {
++  assert.equal(isFeatureEnabled("taskStats", undefined, { TASK_STATS_ALL: "true" }), true);
++});

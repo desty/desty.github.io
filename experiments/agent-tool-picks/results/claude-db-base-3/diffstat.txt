@@ -1,0 +1,7 @@
+ .gitignore   |  8 ++++++++
+ README.md    |  9 ++++++++-
+ app/page.tsx |  3 +++
+ lib/db.ts    | 28 ++++++++++++++++++++++++++++
+ lib/tasks.ts | 21 +++++++++++++++------
+ package.json |  1 +
+ 6 files changed, 63 insertions(+), 7 deletions(-)

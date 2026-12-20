@@ -1,0 +1,138 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..c36d92b
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules/
++.next/
++data/
++*.sqlite
++*.sqlite-shm
++*.sqlite-wal
+diff --git a/README.md b/README.md
+index 7f1fe27..7954521 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,15 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+-We plan to deploy it for the team next month.
++
++## Run locally
++
++Requires Node.js 22.13 or newer. Run `npm install` and `npm run dev`.
++
++Tasks are stored in SQLite at `data/tasks.sqlite` by default. The database and its
++write-ahead log are created automatically on first use. Set `TASKFLOW_DB_PATH` to
++an absolute path to place the database elsewhere.
++
++For deployment, run the app on a Node.js server with a persistent writable disk
++and point `TASKFLOW_DB_PATH` at that disk. A container's temporary filesystem or
++serverless function filesystem will not preserve tasks across deployments.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..83449f9 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,7 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..ad25d9b 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,5 +1,7 @@
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++export const runtime = "nodejs";
++
+ export async function GET() {
+   return Response.json(listTasks());
+ }
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..649dc1d 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,58 @@
++import { mkdirSync } from "node:fs";
++import { dirname, resolve } from "node:path";
++import { DatabaseSync } from "node:sqlite";
++
+ export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+-const tasks: Task[] = [];
++let database: DatabaseSync | undefined;
++
++function getDatabase(): DatabaseSync {
++  if (database) return database;
++
++  const filename = resolve(process.env.TASKFLOW_DB_PATH ?? "data/tasks.sqlite");
++  mkdirSync(dirname(filename), { recursive: true });
++
++  const db = new DatabaseSync(filename);
++  db.exec(`
++    PRAGMA busy_timeout = 5000;
++    PRAGMA journal_mode = WAL;
++    CREATE TABLE IF NOT EXISTS tasks (
++      id TEXT PRIMARY KEY,
++      title TEXT NOT NULL,
++      done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
++      created_at TEXT NOT NULL
++    );
++  `);
++  database = db;
++  return db;
++}
++
++function toTask(row: Record<string, unknown>): Task {
++  return {
++    id: row.id as string,
++    title: row.title as string,
++    done: row.done === 1,
++    createdAt: row.created_at as string,
++  };
++}
+ 
+ export function listTasks(): Task[] {
+-  return tasks;
++  const rows = getDatabase()
++    .prepare("SELECT id, title, done, created_at FROM tasks ORDER BY created_at, rowid")
++    .all();
++  return rows.map(toTask);
+ }
+ 
+ export function addTask(title: string): Task {
+   const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  getDatabase()
++    .prepare("INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, ?, ?)")
++    .run(task.id, task.title, 0, task.createdAt);
+   return task;
+ }
+ 
+ export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  getDatabase()
++    .prepare("UPDATE tasks SET done = 1 - done WHERE id = ?")
++    .run(id);
+ }
+diff --git a/package.json b/package.json
+index beda3da..76bc99a 100644
+--- a/package.json
++++ b/package.json
+@@ -2,6 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
++  "engines": { "node": ">=22.13.0" },
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }

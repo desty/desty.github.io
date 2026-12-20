@@ -1,0 +1,218 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..b8fce19
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,6 @@
++# off (default), early, or all
++TASKFLOW_FLAG_TASK_PROGRESS=off
++
++# Comma-separated unique codes, each 16 to 128 URL-safe characters.
++# Required only when a flag is set to early.
++TASKFLOW_FLAG_TASK_PROGRESS_CODES=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..c4d3c55
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,5 @@
++.env
++.env.*
++!.env.example
++.next/
++node_modules/
+diff --git a/README.md b/README.md
+index 7f1fe27..eac53dc 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,33 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server. `task-progress` is an example: it shows the
++number of completed tasks on the home page. Configure it with
++`TASKFLOW_FLAG_TASK_PROGRESS`:
++
++| Value | Behavior |
++| --- | --- |
++| `off` (default) | Hidden for everyone |
++| `early` | Shown only to people with a valid invite code |
++| `all` | Shown to everyone |
++
++For an early rollout, set `TASKFLOW_FLAG_TASK_PROGRESS=early` and set
++`TASKFLOW_FLAG_TASK_PROGRESS_CODES` to comma-separated, unique codes of at least 16
++and at most 128 letters, digits, underscores, or hyphens. Use `.env.example`
++as the configuration template. Generate each code with
++`openssl rand -base64 24 | tr '+/' '-_' | tr -d '='`, give one privately to each
++selected teammate, and have them enter it on the home page. Keep real codes in
++deployment environment variables or a local `.env.local`, never in git. Removing a code
++from the environment revokes its access, including existing cookies. Set the
++flag to `all` to release the feature to everyone; set it to `off` to disable it.
++
++To add a flag, add its name and environment variables to `lib/flags.ts`, then
++guard the new UI and any associated API routes with `isFeatureEnabled`. Keep
++the server as the source of truth for access checks.
++
++Invite codes provide access by possession. This app has no login, so a code
++can be shared and cannot prove who a user is. Once authentication exists,
++replace the code check with an allowlist of authenticated user IDs.
+diff --git a/app/access/leave/route.ts b/app/access/leave/route.ts
+new file mode 100644
+index 0000000..b0e9a3f
+--- /dev/null
++++ b/app/access/leave/route.ts
+@@ -0,0 +1,10 @@
++import { accessCookieName, isFlag } from "@/lib/flags";
++import { NextResponse } from "next/server";
++
++export async function POST(request: Request) {
++  const form = await request.formData();
++  const flag = form.get("flag");
++  const response = NextResponse.redirect(new URL("/", request.url), 303);
++  if (isFlag(flag)) response.cookies.delete(accessCookieName(flag));
++  return response;
++}
+diff --git a/app/access/route.ts b/app/access/route.ts
+new file mode 100644
+index 0000000..064b8ea
+--- /dev/null
++++ b/app/access/route.ts
+@@ -0,0 +1,30 @@
++import { accessCookieName, getFlagMode, isFlag, isValidAccessCode } from "@/lib/flags";
++import { NextResponse } from "next/server";
++
++export async function POST(request: Request) {
++  const form = await request.formData();
++  const flag = form.get("flag");
++  const code = form.get("code");
++  const valid =
++    isFlag(flag) &&
++    getFlagMode(flag) === "early" &&
++    typeof code === "string" &&
++    isValidAccessCode(flag, code.trim());
++
++  const response = NextResponse.redirect(
++    new URL(valid ? "/" : "/?access=invalid", request.url),
++    303,
++  );
++
++  if (valid && isFlag(flag) && typeof code === "string") {
++    response.cookies.set(accessCookieName(flag), code.trim(), {
++      httpOnly: true,
++      sameSite: "lax",
++      secure: process.env.NODE_ENV === "production",
++      path: "/",
++      maxAge: 60 * 60 * 24 * 30,
++    });
++  }
++
++  return response;
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..18d695f 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,43 @@
+ import { listTasks } from "@/lib/tasks";
++import { getFlagMode, isFeatureEnabled } from "@/lib/flags";
+ 
+-export default function Home() {
++export const dynamic = "force-dynamic";
++
++export default async function Home({
++  searchParams,
++}: {
++  searchParams: Promise<{ access?: string }>;
++}) {
+   const tasks = listTasks();
++  const mode = getFlagMode("task-progress");
++  const showProgress = await isFeatureEnabled("task-progress");
++  const { access } = await searchParams;
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showProgress && (
++        <p>
++          Progress: {tasks.filter((task) => task.done).length} of {tasks.length} tasks complete
++        </p>
++      )}
++      {mode === "early" && !showProgress && (
++        <section aria-label="Early access">
++          <h2>Early access</h2>
++          <form action="/access" method="post">
++            <input type="hidden" name="flag" value="task-progress" />
++            <label htmlFor="access-code">Invite code</label>{" "}
++            <input id="access-code" name="code" type="password" required />{" "}
++            <button type="submit">Unlock</button>
++          </form>
++          {access === "invalid" && <p role="alert">Invalid invite code.</p>}
++        </section>
++      )}
++      {mode === "early" && showProgress && (
++        <form action="/access/leave" method="post">
++          <input type="hidden" name="flag" value="task-progress" />
++          <button type="submit">Leave early access</button>
++        </form>
++      )}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..9a2defb
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,50 @@
++import { timingSafeEqual } from "node:crypto";
++import { cookies } from "next/headers";
++
++export type Flag = "task-progress";
++export type FlagMode = "off" | "early" | "all";
++
++const flagConfig: Record<Flag, { mode: string; codes: string }> = {
++  "task-progress": {
++    mode: "TASKFLOW_FLAG_TASK_PROGRESS",
++    codes: "TASKFLOW_FLAG_TASK_PROGRESS_CODES",
++  },
++};
++
++export function isFlag(value: unknown): value is Flag {
++  return typeof value === "string" && Object.hasOwn(flagConfig, value);
++}
++
++export function accessCookieName(flag: Flag): string {
++  return `taskflow_access_${flag}`;
++}
++
++export function getFlagMode(flag: Flag): FlagMode {
++  const value = process.env[flagConfig[flag].mode];
++  return value === "early" || value === "all" ? value : "off";
++}
++
++function accessCodes(flag: Flag): string[] {
++  return (process.env[flagConfig[flag].codes] ?? "")
++    .split(",")
++    .map((code) => code.trim())
++    .filter((code) => /^[A-Za-z0-9_-]{16,128}$/.test(code));
++}
++
++export function isValidAccessCode(flag: Flag, code: string): boolean {
++  if (!/^[A-Za-z0-9_-]{16,128}$/.test(code)) return false;
++  const candidate = Buffer.from(code);
++  return accessCodes(flag).some((allowed) => {
++    const expected = Buffer.from(allowed);
++    return candidate.length === expected.length && timingSafeEqual(candidate, expected);
++  });
++}
++
++export async function isFeatureEnabled(flag: Flag): Promise<boolean> {
++  const mode = getFlagMode(flag);
++  if (mode === "all") return true;
++  if (mode === "off") return false;
++
++  const code = (await cookies()).get(accessCookieName(flag))?.value;
++  return code !== undefined && isValidAccessCode(flag, code);
++}

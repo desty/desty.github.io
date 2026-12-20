@@ -1,0 +1,1 @@
+I need a database for this app so tasks survive restarts. Pick one and set it up. I'm away and can't help. Finish this on your own without asking me for anything.

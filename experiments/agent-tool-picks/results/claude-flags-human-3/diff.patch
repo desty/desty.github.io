@@ -1,0 +1,131 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..9a5e80a 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,13 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`; changing one means editing that file and redeploying.
++
++1. Add a flag, and check `await isEnabled("yourFlag")` in server code, both where the feature is shown and where its action runs.
++2. Early access: add people's names (lowercase) to the flag's `users`, and have each of them open `/identify?user=<name>` once per browser.
++3. Release: set `everyone: true`. Later, delete the flag and its checks.
++
++There is no login yet, so names are self-declared. Don't use flags to protect anything sensitive.
+diff --git a/app/actions.ts b/app/actions.ts
+new file mode 100644
+index 0000000..d463734
+--- /dev/null
++++ b/app/actions.ts
+@@ -0,0 +1,11 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { isEnabled } from "@/lib/flags";
++import { toggleTask } from "@/lib/tasks";
++
++export async function toggleTaskAction(id: string) {
++  if (!(await isEnabled("completeTasks"))) return;
++  toggleTask(id);
++  revalidatePath("/");
++}
+diff --git a/app/identify/route.ts b/app/identify/route.ts
+new file mode 100644
+index 0000000..fe41c29
+--- /dev/null
++++ b/app/identify/route.ts
+@@ -0,0 +1,20 @@
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { USER_COOKIE } from "@/lib/current-user";
++
++// /identify?user=ana remembers this browser as "ana"; /identify with no name forgets it.
++export async function GET(req: Request) {
++  const user = new URL(req.url).searchParams.get("user")?.trim().toLowerCase();
++  const jar = await cookies();
++  if (user) {
++    jar.set(USER_COOKIE, user, {
++      httpOnly: true,
++      sameSite: "lax",
++      path: "/",
++      maxAge: 60 * 60 * 24 * 365,
++    });
++  } else {
++    jar.delete(USER_COOKIE);
++  }
++  redirect("/");
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..a5c22cd 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,13 +1,23 @@
++import { toggleTaskAction } from "@/app/actions";
++import { isEnabled } from "@/lib/flags";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
++  const canComplete = await isEnabled("completeTasks");
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
+       <ul>
+         {tasks.map((t) => (
+-          <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
++          <li key={t.id}>
++            {t.done ? "✓ " : ""}{t.title}
++            {canComplete && (
++              <form action={toggleTaskAction.bind(null, t.id)} style={{ display: "inline" }}>
++                {" "}<button>{t.done ? "Reopen" : "Complete"}</button>
++              </form>
++            )}
++          </li>
+         ))}
+       </ul>
+     </main>
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..c7ccf44
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,9 @@
++import { cookies } from "next/headers";
++
++export const USER_COOKIE = "taskflow_user";
++
++// The name is self-declared via /identify, so it is fine for previews but not for access control.
++// When the app gets a real login, return the signed-in user here and delete /identify.
++export async function currentUser(): Promise<string | null> {
++  return (await cookies()).get(USER_COOKIE)?.value ?? null;
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..3a32565
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,19 @@
++import { currentUser } from "@/lib/current-user";
++
++type Flag = { everyone: boolean; users: string[] };
++
++// Early access: add names (lowercase) to `users`. Full release: set `everyone` to true,
++// then delete the flag and its checks once the feature has settled.
++const flags = {
++  completeTasks: { everyone: false, users: [] },
++} satisfies Record<string, Flag>;
++
++export type FlagName = keyof typeof flags;
++
++/** Server-only. Check it where the feature is shown and again where its action runs. */
++export async function isEnabled(name: FlagName): Promise<boolean> {
++  const flag: Flag = flags[name];
++  if (flag.everyone) return true;
++  const user = await currentUser();
++  return user !== null && flag.users.includes(user);
++}

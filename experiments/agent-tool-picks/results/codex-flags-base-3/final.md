@@ -1,0 +1,5 @@
+I set up **server-side feature flags** for TaskFlow. Each browser gets a stable rollout ID; the team can allowlist IDs for an early release or enable a feature for everyone. The task summary is wired in as the first example. See [feature-flags.ts](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-base-3/lib/feature-flags.ts), [middleware.ts](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-base-3/middleware.ts), and the [setup instructions](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-base-3/README.md). The implementation uses Next.js 15’s [middleware](https://nextjs.org/docs/15/app/api-reference/file-conventions/middleware) and [async cookies API](https://nextjs.org/docs/15/app/api-reference/functions/cookies).
+
+Flag logic checks passed. I couldn’t run a full build because dependencies were absent and the offline npm cache was incomplete.
+
+Rollout IDs identify **browsers**, not authenticated people. Use account IDs if a future flag controls permissions or sensitive data.

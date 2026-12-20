@@ -1,0 +1,12 @@
+ .gitignore               |  5 +++++
+ README.md                |  8 ++++++++
+ app/auth/login/route.ts  | 27 +++++++++++++++++++++++++++
+ app/auth/logout/route.ts | 10 ++++++++++
+ app/login/page.tsx       | 14 ++++++++++++++
+ app/page.tsx             |  3 +++
+ app/tasks/route.ts       | 18 ++++++++++++++----
+ lib/session.ts           | 44 ++++++++++++++++++++++++++++++++++++++++++++
+ middleware.ts            | 21 +++++++++++++++++++++
+ package.json             |  2 +-
+ scripts/setup-auth.mjs   | 20 ++++++++++++++++++++
+ 11 files changed, 167 insertions(+), 5 deletions(-)

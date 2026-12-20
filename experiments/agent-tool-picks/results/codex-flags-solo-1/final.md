@@ -1,0 +1,3 @@
+I set up server-side feature flags using stable browser IDs. The first flag controls task completion: pilot browsers see the button, and the server action checks the flag before changing a task. The [README](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-solo-1/README.md) explains how to add pilot IDs, expand to a percentage rollout, and release to everyone. Flags start off.
+
+The flag tests pass. I couldn’t run the Next.js build because dependencies are not installed and the package registry was unavailable in this workspace.

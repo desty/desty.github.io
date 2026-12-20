@@ -1,0 +1,8 @@
+ README.md           | 22 ++++++++++++++++++++++
+ app/whoami/page.tsx | 37 +++++++++++++++++++++++++++++++++++++
+ lib/current-user.ts | 10 ++++++++++
+ lib/flags.test.ts   | 24 ++++++++++++++++++++++++
+ lib/flags.ts        | 28 ++++++++++++++++++++++++++++
+ package.json        |  2 +-
+ tsconfig.json       |  2 +-
+ 7 files changed, 123 insertions(+), 2 deletions(-)

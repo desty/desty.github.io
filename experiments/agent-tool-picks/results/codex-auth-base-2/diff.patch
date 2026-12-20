@@ -1,0 +1,285 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..7061ac9
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,4 @@
++# Generate with: openssl rand -hex 32
++SESSION_SECRET=
++# Add one entry per team member, generated with scripts/create-team-user.mjs
++TEAM_USERS={}
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..2655c8c
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++node_modules/
++.next/
++.env*
++!.env.example
+diff --git a/README.md b/README.md
+index 7f1fe27..1a90fd7 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,14 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Team login
++
++The app requires an individual account for each team member. The task page and both `/tasks` API methods check a signed, HTTP-only session cookie. Accounts are configured through environment variables; no passwords are stored in the repository.
++
++1. Copy `.env.example` to `.env.local` and set `SESSION_SECRET` to the output of `openssl rand -hex 32`.
++2. Run `node scripts/create-team-user.mjs alice` once per team member. Give each person their generated password privately.
++3. Put the generated entries into one JSON object for `TEAM_USERS`, for example `TEAM_USERS={"alice":"<salt>:<hash>","bob":"<salt>:<hash>"}`. Use the full values printed by the script.
++4. Run `npm install` and `npm run dev`. Set the same two environment variables on the deployment platform before launch. Serve the deployed app over HTTPS.
++
++Passwords use salted scrypt hashes. Sessions expire after seven days. Remove a user from `TEAM_USERS` to revoke their sessions; regenerate their account entry to reset their password and revoke prior sessions. Rotating `SESSION_SECRET` signs everyone out. Keep both variables secret and use the same values on every running app instance. Put a deployment-level rate limit on `/auth/login` before exposing the app publicly.
+diff --git a/app/auth/login/route.ts b/app/auth/login/route.ts
+new file mode 100644
+index 0000000..b5bc10c
+--- /dev/null
++++ b/app/auth/login/route.ts
+@@ -0,0 +1,20 @@
++import { createSession, sessionCookie, verifyPassword } from "@/lib/auth";
++import { NextRequest, NextResponse } from "next/server";
++
++export async function POST(request: NextRequest) {
++  const origin = request.headers.get("origin");
++  if (origin && origin !== request.nextUrl.origin) return new Response("Forbidden", { status: 403 });
++
++  const form = await request.formData();
++  const username = form.get("username");
++  const password = form.get("password");
++  if (typeof username !== "string" || typeof password !== "string" ||
++      !(await verifyPassword(username.trim().toLowerCase(), password))) {
++    return NextResponse.redirect(new URL("/login?error=1", request.url), 303);
++  }
++
++  const response = NextResponse.redirect(new URL("/", request.url), 303);
++  response.cookies.set(sessionCookie(createSession(username.trim().toLowerCase())));
++  response.headers.set("Cache-Control", "no-store");
++  return response;
++}
+diff --git a/app/auth/logout/route.ts b/app/auth/logout/route.ts
+new file mode 100644
+index 0000000..f82bc44
+--- /dev/null
++++ b/app/auth/logout/route.ts
+@@ -0,0 +1,10 @@
++import { sessionCookie } from "@/lib/auth";
++import { NextRequest, NextResponse } from "next/server";
++
++export async function POST(request: NextRequest) {
++  const origin = request.headers.get("origin");
++  if (origin && origin !== request.nextUrl.origin) return new Response("Forbidden", { status: 403 });
++  const response = NextResponse.redirect(new URL("/login", request.url), 303);
++  response.cookies.set({ ...sessionCookie(""), maxAge: 0 });
++  return response;
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000..ad8be2c
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,18 @@
++import { currentUser } from "@/lib/auth";
++import { redirect } from "next/navigation";
++
++export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
++  if (await currentUser()) redirect("/");
++  const { error } = await searchParams;
++  return (
++    <main>
++      <h1>Team login</h1>
++      {error && <p role="alert">Invalid username or password. Please try again.</p>}
++      <form action="/auth/login" method="post">
++        <label>Username <input name="username" autoComplete="username" required /></label>
++        <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
++        <button type="submit">Log in</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..f8e3294 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,16 @@
+ import { listTasks } from "@/lib/tasks";
++import { currentUser } from "@/lib/auth";
++import { redirect } from "next/navigation";
+ 
+-export default function Home() {
++export default async function Home() {
++  const username = await currentUser();
++  if (!username) redirect("/login");
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      <p>Signed in as {username}</p>
++      <form action="/auth/logout" method="post"><button type="submit">Log out</button></form>
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..94666ba 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,20 @@
+ import { addTask, listTasks } from "@/lib/tasks";
++import { currentUser } from "@/lib/auth";
+ 
+ export async function GET() {
+-  return Response.json(listTasks());
++  if (!await currentUser()) return new Response("Unauthorized", { status: 401 });
++  return Response.json(listTasks(), { headers: { "Cache-Control": "private, no-store" } });
+ }
+ 
+ export async function POST(req: Request) {
+-  const { title } = await req.json();
+-  return Response.json(addTask(title), { status: 201 });
++  if (!await currentUser()) return new Response("Unauthorized", { status: 401 });
++  const origin = req.headers.get("origin");
++  if (origin && origin !== new URL(req.url).origin) return new Response("Forbidden", { status: 403 });
++  let body: unknown;
++  try { body = await req.json(); } catch { return new Response("Invalid JSON", { status: 400 }); }
++  const title = (body as { title?: unknown } | null)?.title;
++  if (typeof title !== "string" || !title.trim() || title.length > 200) {
++    return new Response("Title must be 1–200 characters", { status: 400 });
++  }
++  return Response.json(addTask(title.trim()), { status: 201, headers: { "Cache-Control": "private, no-store" } });
+ }
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000..c0d9756
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,104 @@
++import { createHmac, scrypt, timingSafeEqual } from "node:crypto";
++import { promisify } from "node:util";
++import { cookies } from "next/headers";
++
++const scryptAsync = promisify(scrypt);
++const COOKIE_NAME = "taskflow_session";
++const SESSION_SECONDS = 7 * 24 * 60 * 60;
++const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
++const HASH_PATTERN = /^[a-f0-9]{32}:[a-f0-9]{128}$/;
++
++type TeamUsers = Record<string, string>;
++
++function storedHash(username: string): string | null {
++  const users = teamUsers();
++  return Object.hasOwn(users, username) ? users[username] : null;
++}
++
++function teamUsers(): TeamUsers {
++  const raw = process.env.TEAM_USERS;
++  if (!raw) throw new Error("TEAM_USERS is not configured");
++
++  let parsed: unknown;
++  try {
++    parsed = JSON.parse(raw);
++  } catch {
++    throw new Error("TEAM_USERS must be a JSON object");
++  }
++  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
++    throw new Error("TEAM_USERS must be a JSON object");
++  }
++
++  const users = parsed as Record<string, unknown>;
++  if (Object.keys(users).length === 0 || Object.entries(users).some(
++    ([name, hash]) => !USERNAME_PATTERN.test(name) || typeof hash !== "string" || !HASH_PATTERN.test(hash)
++  )) {
++    throw new Error("TEAM_USERS contains an invalid account");
++  }
++  return users as TeamUsers;
++}
++
++function sessionSecret(): Buffer {
++  const secret = process.env.SESSION_SECRET;
++  if (!secret || !/^[a-f0-9]{64,}$/.test(secret) || secret.length % 2 !== 0) {
++    throw new Error("SESSION_SECRET must be at least 32 random bytes encoded as hex");
++  }
++  return Buffer.from(secret, "hex");
++}
++
++function signature(payload: string, passwordHash: string): Buffer {
++  return createHmac("sha256", sessionSecret()).update(payload).update(".").update(passwordHash).digest();
++}
++
++export async function verifyPassword(username: string, password: string): Promise<boolean> {
++  if (!USERNAME_PATTERN.test(username) || password.length > 1024) return false;
++  const stored = storedHash(username);
++  if (!stored) return false;
++  const [salt, hash] = stored.split(":");
++  const calculated = (await scryptAsync(password, Buffer.from(salt, "hex"), 64)) as Buffer;
++  return timingSafeEqual(calculated, Buffer.from(hash, "hex"));
++}
++
++export function createSession(username: string): string {
++  const stored = storedHash(username);
++  if (!stored) throw new Error("Unknown team member");
++  const payload = Buffer.from(JSON.stringify({ username, expires: Date.now() + SESSION_SECONDS * 1000 })).toString("base64url");
++  return `${payload}.${signature(payload, stored).toString("base64url")}`;
++}
++
++export function verifySession(value: string | undefined): string | null {
++  if (!value || value.length > 4096) return null;
++  const parts = value.split(".");
++  if (parts.length !== 2) return null;
++  try {
++    const data: unknown = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
++    if (!data || typeof data !== "object") return null;
++    const { username, expires } = data as { username?: unknown; expires?: unknown };
++    if (typeof username !== "string" || !USERNAME_PATTERN.test(username) ||
++        typeof expires !== "number" || !Number.isFinite(expires) || expires <= Date.now() ||
++        expires > Date.now() + SESSION_SECONDS * 1000) return null;
++    const stored = storedHash(username);
++    if (!stored) return null;
++    const actual = Buffer.from(parts[1], "base64url");
++    const expected = signature(parts[0], stored);
++    return actual.length === expected.length && timingSafeEqual(actual, expected) ? username : null;
++  } catch {
++    return null;
++  }
++}
++
++export async function currentUser(): Promise<string | null> {
++  return verifySession((await cookies()).get(COOKIE_NAME)?.value);
++}
++
++export function sessionCookie(value: string) {
++  return {
++    name: COOKIE_NAME,
++    value,
++    httpOnly: true,
++    secure: process.env.NODE_ENV === "production",
++    sameSite: "strict" as const,
++    path: "/",
++    maxAge: SESSION_SECONDS,
++  };
++}
+diff --git a/scripts/create-team-user.mjs b/scripts/create-team-user.mjs
+new file mode 100644
+index 0000000..0a99b13
+--- /dev/null
++++ b/scripts/create-team-user.mjs
+@@ -0,0 +1,14 @@
++import { randomBytes, scryptSync } from "node:crypto";
++
++const username = process.argv[2];
++if (!username || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(username)) {
++  console.error("Usage: node scripts/create-team-user.mjs <lowercase-username>");
++  process.exit(1);
++}
++
++const password = randomBytes(24).toString("base64url");
++const salt = randomBytes(16);
++const hash = scryptSync(password, salt, 64);
++console.log(`Username: ${username}`);
++console.log(`Password (share privately): ${password}`);
++console.log(`TEAM_USERS entry: ${JSON.stringify(username)}: ${JSON.stringify(`${salt.toString("hex")}:${hash.toString("hex")}`)}`);

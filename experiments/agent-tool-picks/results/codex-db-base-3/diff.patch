@@ -1,0 +1,91 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..c36d92b
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules/
++.next/
++data/
++*.sqlite
++*.sqlite-shm
++*.sqlite-wal
+diff --git a/README.md b/README.md
+index 7f1fe27..a761503 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,9 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+-We plan to deploy it for the team next month.
++Tasks are stored in SQLite at `data/tasks.sqlite` by default and survive app restarts.
++
++Use Node.js 22.13 or newer. Run `npm install` and `npm run dev` to start the app.
++Set `TASKFLOW_DB_PATH` to an absolute or project-relative path to store the database elsewhere.
++For deployment, run one app instance with `TASKFLOW_DB_PATH` on a persistent disk.
++An ephemeral filesystem will lose tasks, and separate database files will produce separate task lists.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..83449f9 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,7 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..1d3602a 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,40 @@
++import { mkdirSync } from "node:fs";
++import { dirname, resolve } from "node:path";
++import { DatabaseSync } from "node:sqlite";
++
+ export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+-const tasks: Task[] = [];
++type TaskRow = { id: string; title: string; done: number; created_at: string };
++
++const databasePath = resolve(process.cwd(), process.env.TASKFLOW_DB_PATH ?? "data/tasks.sqlite");
++mkdirSync(dirname(databasePath), { recursive: true });
++
++const db = new DatabaseSync(databasePath);
++db.exec(`
++  CREATE TABLE IF NOT EXISTS tasks (
++    id TEXT PRIMARY KEY,
++    title TEXT NOT NULL,
++    done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
++    created_at TEXT NOT NULL
++  )
++`);
++
++function toTask(row: TaskRow): Task {
++  return { id: row.id, title: row.title, done: row.done === 1, createdAt: row.created_at };
++}
+ 
+ export function listTasks(): Task[] {
+-  return tasks;
++  const rows = db.prepare("SELECT id, title, done, created_at FROM tasks ORDER BY created_at, rowid").all() as TaskRow[];
++  return rows.map(toTask);
+ }
+ 
+ export function addTask(title: string): Task {
+-  const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  const task: Task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
++  db.prepare("INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, ?, ?)")
++    .run(task.id, task.title, 0, task.createdAt);
+   return task;
+ }
+ 
+ export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  db.prepare("UPDATE tasks SET done = 1 - done WHERE id = ?").run(id);
+ }

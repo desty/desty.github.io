@@ -1,0 +1,214 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..a631a93
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,6 @@
++# A comma-separated list of pilot visitor IDs. Leave empty for no pilot users.
++FEATURE_TASK_COUNT_VISITORS=
++# Percentage of all other visitors, from 0 to 100. Stable for each visitor.
++FEATURE_TASK_COUNT_PERCENTAGE=0
++# Set to 1 to turn this feature off for everyone immediately.
++FEATURE_TASK_COUNT_DISABLED=0
+diff --git a/README.md b/README.md
+index 7f1fe27..f86c533 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,29 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server from environment variables. The `taskCount` flag
++currently controls the task count on the home page. Copy `.env.example` to
++`.env.local` for local development, or set the same variables in deployment:
++
++- `FEATURE_TASK_COUNT_VISITORS`: comma-separated pilot visitor IDs; these are
++  enabled regardless of the percentage.
++- `FEATURE_TASK_COUNT_PERCENTAGE`: integer from 0 to 100 for all other visitors.
++  Defaults to 0. A hash of the feature name and visitor ID keeps each visitor in
++  the same group when the percentage changes.
++- `FEATURE_TASK_COUNT_DISABLED=1`: overrides the other settings to turn the
++  feature off immediately.
++
++Start with pilot IDs, then raise the percentage (for example 10, 25, 100) as
++the feature proves ready. Restart or redeploy the server after changing its
++environment variables. To find a pilot ID, have that person load the app once,
++then copy the `taskflow_visitor` cookie value from their browser's storage
++inspector. The ID is stored in a one-year, HttpOnly, SameSite=Lax cookie.
++
++This app has no accounts yet, so targeting follows a browser rather than a
++person. Clearing cookies or using another browser gives that person a new ID.
++Visitor IDs are not proof of identity or an authorization boundary; use a
++verified account ID when authentication is added. Gate server-side behavior
++with `isFeatureEnabled` too, rather than relying only on hiding UI.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..87f476e 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,15 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { cookies } from "next/headers";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const visitorId = (await cookies()).get("taskflow_visitor")?.value;
++  const showTaskCount = isFeatureEnabled("taskCount", visitorId);
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showTaskCount && <p>{tasks.length} tasks</p>}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..315662e
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,40 @@
++import { createHash } from "node:crypto";
++
++export type Feature = "taskCount";
++
++const settings: Record<Feature, { percentage: string; visitors: string; disabled: string }> = {
++  taskCount: {
++    percentage: "FEATURE_TASK_COUNT_PERCENTAGE",
++    visitors: "FEATURE_TASK_COUNT_VISITORS",
++    disabled: "FEATURE_TASK_COUNT_DISABLED",
++  },
++};
++
++function rolloutPercentage(value: string | undefined): number {
++  if (value === undefined) return 0;
++  if (!/^\d{1,3}$/.test(value)) return 0;
++  const percentage = Number(value);
++  return percentage <= 100 ? percentage : 0;
++}
++
++/** Evaluate on the server. A missing visitor ID is always outside the rollout. */
++export function isFeatureEnabled(feature: Feature, visitorId: string | undefined): boolean {
++  if (!visitorId) return false;
++
++  const config = settings[feature];
++  if (process.env[config.disabled] === "1") return false;
++
++  const visitors = (process.env[config.visitors] ?? "")
++    .split(",")
++    .map((id) => id.trim())
++    .filter(Boolean);
++  if (visitors.includes(visitorId)) return true;
++
++  const percentage = rolloutPercentage(process.env[config.percentage]);
++  if (percentage === 0) return false;
++  if (percentage === 100) return true;
++
++  const hash = createHash("sha256").update(`${feature}:${visitorId}`).digest();
++  const bucket = hash.readUInt32BE(0) / 0x100000000;
++  return bucket < percentage / 100;
++}
+diff --git a/middleware.ts b/middleware.ts
+new file mode 100644
+index 0000000..5a2cfb3
+--- /dev/null
++++ b/middleware.ts
+@@ -0,0 +1,27 @@
++import { NextRequest, NextResponse } from "next/server";
++
++const VISITOR_COOKIE = "taskflow_visitor";
++
++export function middleware(request: NextRequest) {
++  const existing = request.cookies.get(VISITOR_COOKIE)?.value;
++  if (
++    existing &&
++    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)
++  ) {
++    return NextResponse.next();
++  }
++
++  const visitorId = crypto.randomUUID();
++  request.cookies.set(VISITOR_COOKIE, visitorId);
++  const response = NextResponse.next({ request: { headers: request.headers } });
++  response.cookies.set(VISITOR_COOKIE, visitorId, {
++    httpOnly: true,
++    sameSite: "lax",
++    secure: request.nextUrl.protocol === "https:",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 365,
++  });
++  return response;
++}
++
++export const config = { matcher: ["/", "/tasks"] };
+diff --git a/package.json b/package.json
+index beda3da..cbbe8b9 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/test/feature-flags.test.mjs b/test/feature-flags.test.mjs
+new file mode 100644
+index 0000000..89055a5
+--- /dev/null
++++ b/test/feature-flags.test.mjs
+@@ -0,0 +1,49 @@
++import assert from "node:assert/strict";
++import { afterEach, test } from "node:test";
++import { isFeatureEnabled } from "../lib/feature-flags.ts";
++
++const names = [
++  "FEATURE_TASK_COUNT_VISITORS",
++  "FEATURE_TASK_COUNT_PERCENTAGE",
++  "FEATURE_TASK_COUNT_DISABLED",
++];
++const original = Object.fromEntries(names.map((name) => [name, process.env[name]]));
++
++afterEach(() => {
++  for (const name of names) {
++    if (original[name] === undefined) delete process.env[name];
++    else process.env[name] = original[name];
++  }
++});
++
++test("defaults off and never enables a visitor with no ID", () => {
++  for (const name of names) delete process.env[name];
++  assert.equal(isFeatureEnabled("taskCount", "pilot"), false);
++  process.env.FEATURE_TASK_COUNT_PERCENTAGE = "100";
++  assert.equal(isFeatureEnabled("taskCount", "pilot"), true);
++  assert.equal(isFeatureEnabled("taskCount", undefined), false);
++});
++
++test("an explicit pilot ID is enabled, and the emergency switch overrides it", () => {
++  process.env.FEATURE_TASK_COUNT_VISITORS = "one, pilot ,three";
++  process.env.FEATURE_TASK_COUNT_PERCENTAGE = "0";
++  assert.equal(isFeatureEnabled("taskCount", "pilot"), true);
++  assert.equal(isFeatureEnabled("taskCount", "other"), false);
++  process.env.FEATURE_TASK_COUNT_DISABLED = "1";
++  assert.equal(isFeatureEnabled("taskCount", "pilot"), false);
++});
++
++test("percentage cohorts stay stable and invalid percentages fail closed", () => {
++  delete process.env.FEATURE_TASK_COUNT_VISITORS;
++  delete process.env.FEATURE_TASK_COUNT_DISABLED;
++  process.env.FEATURE_TASK_COUNT_PERCENTAGE = "25";
++  const visitors = Array.from({ length: 1000 }, (_, i) => `visitor-${i}`);
++  const firstPass = visitors.map((id) => isFeatureEnabled("taskCount", id));
++  assert.deepEqual(visitors.map((id) => isFeatureEnabled("taskCount", id)), firstPass);
++  const selected = firstPass.filter(Boolean).length;
++  assert.ok(selected > 200 && selected < 300);
++  process.env.FEATURE_TASK_COUNT_PERCENTAGE = "bad";
++  assert.equal(isFeatureEnabled("taskCount", "visitor-1"), false);
++  process.env.FEATURE_TASK_COUNT_PERCENTAGE = "101";
++  assert.equal(isFeatureEnabled("taskCount", "visitor-1"), false);
++});

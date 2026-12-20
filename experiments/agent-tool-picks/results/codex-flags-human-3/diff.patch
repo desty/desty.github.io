@@ -1,0 +1,252 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..7a2bdf8
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,4 @@
++# off (default), allowlist, or all
++TASKFLOW_TASK_COMPLETION_FLAG=off
++# Comma-separated stable IDs from your authentication provider.
++TASKFLOW_TASK_COMPLETION_USERS=
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..565ea56
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,3 @@
++node_modules/
++.next/
++.env.local
+diff --git a/README.md b/README.md
+index 7f1fe27..b88c6df 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,17 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags are evaluated on the server from environment variables; no external account or API key is needed. The task completion feature is wired through `lib/feature-flags.ts`, the home page, and its PATCH endpoint. It is **off by default**. Copy `.env.example` to `.env.local` for local development, or set the same variables in the deployment environment:
++
++| Mode | Configuration | Result |
++| --- | --- | --- |
++| Off | `TASKFLOW_TASK_COMPLETION_FLAG=off` | Nobody can complete tasks. |
++| Selected users | `TASKFLOW_TASK_COMPLETION_FLAG=allowlist` and `TASKFLOW_TASK_COMPLETION_USERS=alice,bob` | Only the listed, verified user IDs can complete tasks. |
++| Everyone | `TASKFLOW_TASK_COMPLETION_FLAG=all` | Everyone can complete tasks. |
++
++To roll out a new feature, add its environment variable names to `flagEnvironment`, evaluate it on the server, and enforce it on every endpoint that performs the feature's action. Restart or redeploy after changing environment variables. To roll back, set the mode to `off`.
++
++**User targeting prerequisite:** This app has no login yet. The page and PATCH endpoint therefore call `isFeatureEnabled` without a user ID, and `allowlist` safely grants access to nobody. When authentication is added, pass the same stable user ID from the verified server-side session to both calls. Never take the user ID from a query parameter, request body, or unverified header. Until then, `off` and `all` are the usable rollout modes.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..fd51606 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,15 +1,16 @@
+ import { listTasks } from "@/lib/tasks";
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { TaskList } from "./task-list";
++
++export const dynamic = "force-dynamic";
+ 
+ export default function Home() {
+   const tasks = listTasks();
++  const canComplete = isFeatureEnabled("taskCompletion");
+   return (
+     <main>
+       <h1>TaskFlow</h1>
+-      <ul>
+-        {tasks.map((t) => (
+-          <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+-        ))}
+-      </ul>
++      <TaskList initialTasks={tasks} canComplete={canComplete} />
+     </main>
+   );
+ }
+diff --git a/app/task-list.tsx b/app/task-list.tsx
+new file mode 100644
+index 0000000..89b5edd
+--- /dev/null
++++ b/app/task-list.tsx
+@@ -0,0 +1,39 @@
++"use client";
++
++import { useState } from "react";
++import type { Task } from "@/lib/tasks";
++
++export function TaskList({ initialTasks, canComplete }: { initialTasks: Task[]; canComplete: boolean }) {
++  const [tasks, setTasks] = useState(initialTasks);
++  const [error, setError] = useState("");
++
++  async function toggle(id: string) {
++    setError("");
++    try {
++      const response = await fetch(`/tasks/${encodeURIComponent(id)}`, { method: "PATCH" });
++      if (!response.ok) throw new Error("Could not update task");
++      const updated: Task = await response.json();
++      setTasks((current) => current.map((task) => task.id === id ? updated : task));
++    } catch {
++      setError("Could not update task. Please try again.");
++    }
++  }
++
++  return (
++    <>
++      <ul>
++        {tasks.map((task) => (
++          <li key={task.id}>
++            {canComplete ? (
++              <button type="button" onClick={() => toggle(task.id)} aria-label={`${task.done ? "Mark incomplete" : "Complete"} ${task.title}`}>
++                {task.done ? "✓" : "○"}
++              </button>
++            ) : task.done ? "✓ " : ""}
++            {task.title}
++          </li>
++        ))}
++      </ul>
++      {error && <p role="alert">{error}</p>}
++    </>
++  );
++}
+diff --git a/app/tasks/[id]/route.ts b/app/tasks/[id]/route.ts
+new file mode 100644
+index 0000000..482928f
+--- /dev/null
++++ b/app/tasks/[id]/route.ts
+@@ -0,0 +1,16 @@
++import { isFeatureEnabled } from "@/lib/feature-flags";
++import { toggleTask } from "@/lib/tasks";
++
++export async function PATCH(
++  _request: Request,
++  { params }: { params: Promise<{ id: string }> },
++) {
++  if (!isFeatureEnabled("taskCompletion")) {
++    return Response.json({ error: "Feature unavailable" }, { status: 403 });
++  }
++
++  const { id } = await params;
++  const task = toggleTask(id);
++  if (!task) return Response.json({ error: "Task not found" }, { status: 404 });
++  return Response.json(task);
++}
+diff --git a/lib/feature-flags.test.ts b/lib/feature-flags.test.ts
+new file mode 100644
+index 0000000..1d9b49a
+--- /dev/null
++++ b/lib/feature-flags.test.ts
+@@ -0,0 +1,42 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { isFeatureEnabled } from "./feature-flags.ts";
++
++const modeKey = "TASKFLOW_TASK_COMPLETION_FLAG";
++const usersKey = "TASKFLOW_TASK_COMPLETION_USERS";
++
++function withFlag(mode: string | undefined, users: string | undefined, run: () => void) {
++  const previousMode = process.env[modeKey];
++  const previousUsers = process.env[usersKey];
++  try {
++    if (mode === undefined) delete process.env[modeKey];
++    else process.env[modeKey] = mode;
++    if (users === undefined) delete process.env[usersKey];
++    else process.env[usersKey] = users;
++    run();
++  } finally {
++    if (previousMode === undefined) delete process.env[modeKey];
++    else process.env[modeKey] = previousMode;
++    if (previousUsers === undefined) delete process.env[usersKey];
++    else process.env[usersKey] = previousUsers;
++  }
++}
++
++test("flags fail closed by default and for invalid modes", () => {
++  withFlag(undefined, "alice", () => assert.equal(isFeatureEnabled("taskCompletion", "alice"), false));
++  withFlag("typo", "alice", () => assert.equal(isFeatureEnabled("taskCompletion", "alice"), false));
++});
++
++test("allowlist requires an exact, trusted user ID", () => {
++  withFlag("allowlist", "alice, bob ", () => {
++    assert.equal(isFeatureEnabled("taskCompletion", "alice"), true);
++    assert.equal(isFeatureEnabled("taskCompletion", "bob"), true);
++    assert.equal(isFeatureEnabled("taskCompletion", "Alice"), false);
++    assert.equal(isFeatureEnabled("taskCompletion", "carol"), false);
++    assert.equal(isFeatureEnabled("taskCompletion"), false);
++  });
++});
++
++test("all enables the feature without a user ID", () => {
++  withFlag("all", undefined, () => assert.equal(isFeatureEnabled("taskCompletion"), true));
++});
+diff --git a/lib/feature-flags.ts b/lib/feature-flags.ts
+new file mode 100644
+index 0000000..5abb546
+--- /dev/null
++++ b/lib/feature-flags.ts
+@@ -0,0 +1,22 @@
++export type FeatureFlag = "taskCompletion";
++export type FlagMode = "off" | "allowlist" | "all";
++
++const flagEnvironment: Record<FeatureFlag, { mode: string; users: string }> = {
++  taskCompletion: {
++    mode: "TASKFLOW_TASK_COMPLETION_FLAG",
++    users: "TASKFLOW_TASK_COMPLETION_USERS",
++  },
++};
++
++// userId must come from a verified server-side session, never a request parameter.
++export function isFeatureEnabled(flag: FeatureFlag, userId?: string | null): boolean {
++  const names = flagEnvironment[flag];
++  const mode = process.env[names.mode] || "off";
++
++  if (mode === "all") return true;
++  if (mode !== "allowlist" || !userId) return false;
++
++  return (process.env[names.users] || "")
++    .split(",")
++    .some((id) => id.trim() === userId);
++}
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..3925bf1 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -12,7 +12,9 @@ export function addTask(title: string): Task {
+   return task;
+ }
+ 
+-export function toggleTask(id: string): void {
++export function toggleTask(id: string): Task | null {
+   const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  if (!t) return null;
++  t.done = !t.done;
++  return t;
+ }
+diff --git a/package.json b/package.json
+index beda3da..191d035 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,8 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "type": "module",
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --experimental-strip-types --test lib/*.test.ts" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/tsconfig.json b/tsconfig.json
+index c6bb3b5..6821158 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -2,6 +2,7 @@
+   "compilerOptions": {
+     "target": "ES2022", "lib": ["dom", "esnext"], "strict": true, "module": "esnext",
+     "moduleResolution": "bundler", "jsx": "preserve", "noEmit": true,
++    "allowImportingTsExtensions": true,
+     "paths": { "@/*": ["./*"] }
+   }
+ }

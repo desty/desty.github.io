@@ -1,0 +1,96 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..ac1cf9d 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,23 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. Each one is `"off"`, `"on"`, or a list of who gets it early:
++
++```ts
++newBoard: ["mina", "joon"],
++```
++
++Check it in a server component or route handler:
++
++```tsx
++{(await isEnabled("newBoard")) && <NewBoard />}
++```
++
++Early users open `/identify?user=mina` once per browser (`/identify` clears it).
++This is not a login, so don't use flags to protect private data.
++
++To roll out: add names, then set `"on"`, then delete the flag and the old code.
++Changes take effect on deploy.
+diff --git a/app/identify/route.ts b/app/identify/route.ts
+new file mode 100644
+index 0000000..9a107ad
+--- /dev/null
++++ b/app/identify/route.ts
+@@ -0,0 +1,19 @@
++import { cookies } from "next/headers";
++import { USER_COOKIE } from "@/lib/current-user";
++
++// Open /identify?user=mina once per browser; /identify with no user clears it.
++export async function GET(req: Request) {
++  const user = new URL(req.url).searchParams.get("user")?.trim().toLowerCase();
++  const jar = await cookies();
++  if (user) {
++    jar.set(USER_COOKIE, user, {
++      httpOnly: true,
++      sameSite: "lax",
++      path: "/",
++      maxAge: 60 * 60 * 24 * 365,
++    });
++  } else {
++    jar.delete(USER_COOKIE);
++  }
++  return new Response(null, { status: 303, headers: { Location: "/" } });
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..ca06daf
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,10 @@
++import { cookies } from "next/headers";
++
++export const USER_COOKIE = "taskflow_user";
++
++// Self-declared via /identify, not authenticated: fine for choosing who sees a
++// feature early, not for protecting anything. When login is added, return the
++// session's user here and delete app/identify.
++export async function getCurrentUser(): Promise<string | null> {
++  return (await cookies()).get(USER_COOKIE)?.value || null;
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..ffa462a
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,21 @@
++import { getCurrentUser } from "@/lib/current-user";
++
++// "off": nobody, "on": everybody, or a list of lowercase user names who get it early.
++type Rollout = "off" | "on" | readonly string[];
++
++const flags = {
++  // Placeholder: replace with your first real feature.
++  exampleFeature: "off",
++} satisfies Record<string, Rollout>;
++
++export type FlagName = keyof typeof flags;
++
++/** Server-side only: call from server components and route handlers. */
++export async function isEnabled(name: FlagName): Promise<boolean> {
++  // `as` rather than an annotation: an annotation would narrow to the current values.
++  const rollout = flags[name] as Rollout;
++  if (rollout === "on") return true;
++  if (rollout === "off") return false;
++  const user = await getCurrentUser();
++  return user !== null && rollout.includes(user);
++}

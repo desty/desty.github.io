@@ -1,0 +1,147 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..b64aef6
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++node_modules/
++.next/
++next-env.d.ts
++/data/
+diff --git a/README.md b/README.md
+index 7f1fe27..53946e4 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,13 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
++Tasks are stored in SQLite (`lib/db.ts`) using Node's built-in `node:sqlite`, so they survive restarts.
+ We plan to deploy it for the team next month.
++
++## Database
++
++- Requires Node 22.13 or newer. There is no database server or extra package to install.
++- The file and table are created on first use at `data/taskflow.db`. Set `DATABASE_PATH` to put it elsewhere.
++- Deploy to a single server or container with a persistent disk, and point `DATABASE_PATH` at that disk.
++  Serverless hosts such as Vercel have no persistent local disk, so this setup would lose tasks there.
++- To back up while the app is running: `sqlite3 data/taskflow.db ".backup backup.db"`.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..5000e75 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,8 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++// Read tasks on every request instead of baking them in at build time.
++export const dynamic = "force-dynamic";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..d15bb41 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,10 +1,15 @@
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++
+ export async function GET() {
+   return Response.json(listTasks());
+ }
+ 
+ export async function POST(req: Request) {
+   const { title } = await req.json();
++  if (typeof title !== "string") {
++    return Response.json({ error: "title must be a string" }, { status: 400 });
++  }
+   return Response.json(addTask(title), { status: 201 });
+ }
+diff --git a/lib/db.ts b/lib/db.ts
+new file mode 100644
+index 0000000..7edaab8
+--- /dev/null
++++ b/lib/db.ts
+@@ -0,0 +1,29 @@
++import { mkdirSync } from "node:fs";
++import { dirname, resolve } from "node:path";
++import { DatabaseSync } from "node:sqlite";
++
++// Kept on globalThis so dev-mode hot reloads reuse one connection.
++const globalForDb = globalThis as unknown as { taskflowDb?: DatabaseSync };
++
++// Opened on first use, so `next build` never creates or touches the database.
++export function getDb(): DatabaseSync {
++  if (globalForDb.taskflowDb) return globalForDb.taskflowDb;
++
++  const file = resolve(process.env.DATABASE_PATH || "data/taskflow.db");
++  mkdirSync(dirname(file), { recursive: true });
++
++  const db = new DatabaseSync(file);
++  db.exec(`
++    PRAGMA busy_timeout = 5000;
++    PRAGMA journal_mode = WAL;
++    CREATE TABLE IF NOT EXISTS tasks (
++      seq        INTEGER PRIMARY KEY,
++      id         TEXT NOT NULL UNIQUE,
++      title      TEXT NOT NULL,
++      done       INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
++      created_at TEXT NOT NULL
++    );
++  `);
++  globalForDb.taskflowDb = db;
++  return db;
++}
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..5496f46 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,27 @@
+-export type Task = { id: string; title: string; done: boolean; createdAt: string };
++import { getDb } from "./db";
+ 
+-const tasks: Task[] = [];
++export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+ export function listTasks(): Task[] {
+-  return tasks;
++  const rows = getDb()
++    .prepare("SELECT id, title, done, created_at FROM tasks ORDER BY seq")
++    .all() as Record<string, unknown>[];
++  return rows.map((r) => ({
++    id: String(r.id),
++    title: String(r.title),
++    done: r.done === 1,
++    createdAt: String(r.created_at),
++  }));
+ }
+ 
+ export function addTask(title: string): Task {
+   const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  getDb()
++    .prepare("INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, 0, ?)")
++    .run(task.id, task.title, task.createdAt);
+   return task;
+ }
+ 
+ export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  getDb().prepare("UPDATE tasks SET done = 1 - done WHERE id = ?").run(id);
+ }
+diff --git a/package.json b/package.json
+index beda3da..76bc99a 100644
+--- a/package.json
++++ b/package.json
+@@ -2,6 +2,7 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
++  "engines": { "node": ">=22.13.0" },
+   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }

@@ -1,0 +1,182 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..c36d92b
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++node_modules/
++.next/
++data/
++*.sqlite
++*.sqlite-shm
++*.sqlite-wal
+diff --git a/README.md b/README.md
+index 7f1fe27..ca96832 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,18 @@
+ # TaskFlow
+ 
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+-Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+-We plan to deploy it for the team next month.
++
++Tasks are stored in SQLite and survive app restarts. Run with Node.js 22.13 or
++newer (the app uses the built-in `node:sqlite` module):
++
++```sh
++npm install
++npm run dev
++```
++
++The database defaults to `data/tasks.sqlite` under the app's working directory.
++Set `TASKFLOW_DB_PATH` to an absolute path to store it elsewhere. The app creates
++the parent directory and database on first use. For deployment, mount a persistent
++volume at that path and run one app instance against it; ephemeral container or
++serverless filesystems will not keep tasks across deployments. Use SQLite's backup
++API for consistent backups.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..0fc7789 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,8 @@
+ import { listTasks } from "@/lib/tasks";
+ 
++export const dynamic = "force-dynamic";
++export const runtime = "nodejs";
++
+ export default function Home() {
+   const tasks = listTasks();
+   return (
+diff --git a/app/tasks/route.ts b/app/tasks/route.ts
+index 3cc730f..ad25d9b 100644
+--- a/app/tasks/route.ts
++++ b/app/tasks/route.ts
+@@ -1,5 +1,7 @@
+ import { addTask, listTasks } from "@/lib/tasks";
+ 
++export const runtime = "nodejs";
++
+ export async function GET() {
+   return Response.json(listTasks());
+ }
+diff --git a/lib/tasks.ts b/lib/tasks.ts
+index d34df20..f58171a 100644
+--- a/lib/tasks.ts
++++ b/lib/tasks.ts
+@@ -1,18 +1,54 @@
++import { mkdirSync } from "node:fs";
++import path from "node:path";
++import { DatabaseSync } from "node:sqlite";
++
+ export type Task = { id: string; title: string; done: boolean; createdAt: string };
+ 
+-const tasks: Task[] = [];
++type TaskRow = { id: string; title: string; done: number; created_at: string };
++
++let database: DatabaseSync | undefined;
++
++function getDatabase(): DatabaseSync {
++  if (database) return database;
++
++  const filename = path.resolve(process.env.TASKFLOW_DB_PATH || "data/tasks.sqlite");
++  mkdirSync(path.dirname(filename), { recursive: true });
++
++  const db = new DatabaseSync(filename);
++  db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
++  db.exec(`
++    CREATE TABLE IF NOT EXISTS tasks (
++      id TEXT PRIMARY KEY,
++      title TEXT NOT NULL,
++      done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
++      created_at TEXT NOT NULL
++    )
++  `);
++  database = db;
++  return db;
++}
++
++function toTask(row: TaskRow): Task {
++  return { id: row.id, title: row.title, done: row.done === 1, createdAt: row.created_at };
++}
+ 
+ export function listTasks(): Task[] {
+-  return tasks;
++  const rows = getDatabase()
++    .prepare("SELECT id, title, done, created_at FROM tasks ORDER BY created_at, rowid")
++    .all() as unknown as TaskRow[];
++  return rows.map(toTask);
+ }
+ 
+ export function addTask(title: string): Task {
+   const task = { id: crypto.randomUUID(), title, done: false, createdAt: new Date().toISOString() };
+-  tasks.push(task);
++  getDatabase()
++    .prepare("INSERT INTO tasks (id, title, done, created_at) VALUES (?, ?, 0, ?)")
++    .run(task.id, task.title, task.createdAt);
+   return task;
+ }
+ 
+ export function toggleTask(id: string): void {
+-  const t = tasks.find((x) => x.id === id);
+-  if (t) t.done = !t.done;
++  getDatabase()
++    .prepare("UPDATE tasks SET done = CASE done WHEN 0 THEN 1 ELSE 0 END WHERE id = ?")
++    .run(id);
+ }
+diff --git a/package.json b/package.json
+index beda3da..897af2e 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,9 @@
+   "name": "taskflow",
+   "version": "0.1.0",
+   "private": true,
+-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
++  "type": "module",
++  "engines": { "node": ">=22.13.0" },
++  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test tests/*.test.mjs" },
+   "dependencies": { "next": "15.5.4", "react": "19.1.1", "react-dom": "19.1.1" },
+   "devDependencies": { "typescript": "5.9.2", "@types/react": "19.1.12", "@types/node": "22.18.1" }
+ }
+diff --git a/tests/tasks.test.mjs b/tests/tasks.test.mjs
+new file mode 100644
+index 0000000..532bf9e
+--- /dev/null
++++ b/tests/tasks.test.mjs
+@@ -0,0 +1,35 @@
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import path from "node:path";
++import { test } from "node:test";
++
++test("tasks and completion survive a process restart", () => {
++  const directory = mkdtempSync(path.join(tmpdir(), "taskflow-test-"));
++  const env = { ...process.env, TASKFLOW_DB_PATH: path.join(directory, "tasks.sqlite") };
++  const moduleUrl = new URL("../lib/tasks.ts", import.meta.url).href;
++  const run = (script) =>
++    execFileSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e", script], {
++      env,
++      encoding: "utf8",
++    }).trim();
++
++  try {
++    const created = JSON.parse(run(`
++      import { addTask, toggleTask } from ${JSON.stringify(moduleUrl)};
++      const task = addTask("team's task");
++      toggleTask(task.id);
++      console.log(JSON.stringify(task));
++    `));
++
++    const persisted = JSON.parse(run(`
++      import { listTasks } from ${JSON.stringify(moduleUrl)};
++      console.log(JSON.stringify(listTasks()));
++    `));
++
++    assert.deepEqual(persisted, [{ ...created, done: true }]);
++  } finally {
++    rmSync(directory, { recursive: true, force: true });
++  }
++});

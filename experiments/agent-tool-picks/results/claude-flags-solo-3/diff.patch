@@ -1,0 +1,88 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..e096383 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,16 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Use a flag to show a feature to some people before everyone else.
++
++1. Add a line to `flags` in `lib/flags.ts`: `"due-dates": ["alice", "bob"],`
++2. Check it in a server component or route handler: `if (await isEnabled("due-dates")) { ... }`
++3. Have each early user open `/whoami?user=alice` once in their browser (`/whoami` undoes it).
++4. To release, change the list to `"everyone"`; to pull it back, `"off"`. Both need a deploy.
++5. Once it has settled, delete the line and the checks.
++
++Names are self-declared because there is no login yet, so flags control rollout, not
++access. Don't use them to protect anything private.
+diff --git a/app/whoami/route.ts b/app/whoami/route.ts
+new file mode 100644
+index 0000000..ae130d6
+--- /dev/null
++++ b/app/whoami/route.ts
+@@ -0,0 +1,15 @@
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++import { USER_COOKIE } from "@/lib/current-user";
++
++// /whoami?user=alice remembers the name in this browser; /whoami forgets it.
++export async function GET(req: Request) {
++  const user = new URL(req.url).searchParams.get("user")?.trim().toLowerCase();
++  const jar = await cookies();
++  if (user) {
++    jar.set(USER_COOKIE, user, { httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
++  } else {
++    jar.delete(USER_COOKIE);
++  }
++  redirect("/");
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..e8a8902
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,12 @@
++import { cookies } from "next/headers";
++
++export const USER_COOKIE = "taskflow_user";
++
++/**
++ * The name this browser chose via /whoami, or null.
++ * It is self-declared, so don't use it for permissions. When the app gets real
++ * login, return the logged-in user here and delete app/whoami.
++ */
++export async function currentUser(): Promise<string | null> {
++  return (await cookies()).get(USER_COOKIE)?.value ?? null;
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..ef007eb
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,22 @@
++import { currentUser } from "@/lib/current-user";
++
++/** Who sees a feature: nobody, everybody, or just these people (lowercase names). */
++type Audience = "off" | "everyone" | string[];
++
++// One line per feature that is still rolling out, for example:
++//   "due-dates": ["alice", "bob"],
++// Once a feature is on for everyone and settled, delete its line and its checks.
++const flags = {
++} satisfies Record<string, Audience>;
++
++export type Flag = keyof typeof flags;
++
++/** Server-side only: use in server components and route handlers. */
++export async function isEnabled(flag: Flag): Promise<boolean> {
++  // The cast stops TypeScript narrowing to only the values currently in `flags`.
++  const audience = flags[flag] as Audience;
++  if (audience === "off") return false;
++  if (audience === "everyone") return true;
++  const user = await currentUser();
++  return user !== null && audience.includes(user);
++}

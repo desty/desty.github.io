@@ -1,0 +1,10 @@
+ .gitignore           |  6 +++++
+ README.md            | 18 +++++++++++++
+ app/login/actions.ts | 14 ++++++++++
+ app/login/page.tsx   | 24 +++++++++++++++++
+ app/page.tsx         | 11 +++++++-
+ app/tasks/route.ts   |  5 ++++
+ lib/auth.ts          | 76 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ package.json         |  4 +--
+ scripts/add-user.mjs | 36 +++++++++++++++++++++++++
+ 9 files changed, 191 insertions(+), 3 deletions(-)

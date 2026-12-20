@@ -1,0 +1,5 @@
+I set up server-side feature flags with a stable browser ID, an allowlist for pilot browsers, and percentage rollouts. The task count on the home page is the example flag. Configuration is in [.env.example](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-human-2/.env.example), with rollout steps in [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-flags-human-2/README.md). **No external account or API key is needed.**
+
+Flag evaluation passed checks for allowlisting, 0% and 100% rollout, and stable assignments. I couldn’t verify a Next.js build because dependencies aren’t installed and the package download stalled.
+
+Targeting currently follows a browser, not a named person across devices; the app has no sign-in yet. The implementation uses Next.js [middleware cookies](https://nextjs.org/docs/15/app/api-reference/file-conventions/middleware) and [async server-component cookies](https://nextjs.org/docs/app/api-reference/functions/cookies).

@@ -1,0 +1,128 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..8d242e8 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,17 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. Each one lists who has the feature:
++
++- `[]`: nobody
++- `["alice", "bob"]`: only these people (lowercase names)
++- `"everyone"`: released
++
++To put a feature behind a flag, add an entry there and check it on the server:
++`if (await isEnabled("myFeature")) { ... }`. Changes take effect on the next deploy.
++
++Early users visit `/whoami` once per browser and enter their name. Anyone can enter
++any name, so use flags for rollout, never to protect private data.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..0d3d37c 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,13 @@
++import { isEnabled } from "@/lib/flags";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
+   const tasks = listTasks();
++  const showOpenTaskCount = await isEnabled("openTaskCount");
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showOpenTaskCount && <p>Open tasks: {tasks.filter((t) => !t.done).length}</p>}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/whoami/page.tsx b/app/whoami/page.tsx
+new file mode 100644
+index 0000000..a2e35f3
+--- /dev/null
++++ b/app/whoami/page.tsx
+@@ -0,0 +1,23 @@
++import { redirect } from "next/navigation";
++import { getCurrentUser, setCurrentUser } from "@/lib/current-user";
++
++async function save(formData: FormData) {
++  "use server";
++  await setCurrentUser(String(formData.get("name") ?? ""));
++  redirect("/");
++}
++
++export default async function WhoAmI() {
++  const user = await getCurrentUser();
++  return (
++    <main>
++      <h1>Who are you?</h1>
++      <form action={save}>
++        <label>
++          Name <input name="name" defaultValue={user ?? ""} maxLength={50} />
++        </label>{" "}
++        <button type="submit">Save</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..fff60d7
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,20 @@
++import { cookies } from "next/headers";
++
++const COOKIE = "taskflow_user";
++
++// There is no login yet, so this is a self-chosen name, not proof of identity.
++// When login is added, return the signed-in user here and remove app/whoami.
++export async function getCurrentUser(): Promise<string | null> {
++  return (await cookies()).get(COOKIE)?.value || null;
++}
++
++/** Only callable from a server action or route handler. An empty name clears it. */
++export async function setCurrentUser(name: string): Promise<void> {
++  const jar = await cookies();
++  const user = name.trim().toLowerCase();
++  if (user) {
++    jar.set(COOKIE, user, { httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
++  } else {
++    jar.delete(COOKIE);
++  }
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..7af75ad
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,26 @@
++import { getCurrentUser } from "@/lib/current-user";
++
++/** Names (lowercase) that get the feature early, or "everyone" once it is released. */
++type Audience = "everyone" | string[];
++
++// Keeps flag names typed while every value stays a plain Audience.
++const defineFlags = <K extends string>(flags: Record<K, Audience>) => flags;
++
++// Once a feature has been on for everyone for a while, delete its flag and the old code path.
++const flags = defineFlags({
++  // Example: shows the number of open tasks on the home page.
++  openTaskCount: [],
++});
++
++export type Flag = keyof typeof flags;
++
++/**
++ * Server-only: call from server components, route handlers and server actions.
++ * Controls rollout, not permissions: users pick their own name (see current-user.ts).
++ */
++export async function isEnabled(flag: Flag): Promise<boolean> {
++  const audience = flags[flag];
++  if (audience === "everyone") return true;
++  const user = await getCurrentUser();
++  return user !== null && audience.includes(user);
++}

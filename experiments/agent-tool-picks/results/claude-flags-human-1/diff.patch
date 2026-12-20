@@ -1,0 +1,124 @@
+diff --git a/README.md b/README.md
+index 7f1fe27..b017866 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,14 @@
+ A small task tracker for a 6-person team. Next.js App Router + TypeScript.
+ Tasks are currently kept in memory (`lib/tasks.ts`), so they disappear on restart.
+ We plan to deploy it for the team next month.
++
++## Feature flags
++
++Flags live in `lib/flags.ts`. To release a feature to some people first:
++
++1. Add a flag with `enabledFor: ["mina", "joon"]` (lowercase names).
++2. Wrap the feature in server code: `if (await isEnabled("myFlag")) { ... }`.
++3. Ask those people to open `/preview` once per browser and enter their name.
++4. Deploy. Later, set `enabledFor: "everyone"`, then delete the flag and its check.
++
++Names are self-declared, so don't use flags to protect private data.
+diff --git a/app/page.tsx b/app/page.tsx
+index bf9a319..888000d 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,10 +1,13 @@
++import { isEnabled } from "@/lib/flags";
+ import { listTasks } from "@/lib/tasks";
+ 
+-export default function Home() {
++export default async function Home() {
++  const showOpenCount = await isEnabled("openTaskCount");
+   const tasks = listTasks();
+   return (
+     <main>
+       <h1>TaskFlow</h1>
++      {showOpenCount && <p>Open tasks: {tasks.filter((t) => !t.done).length}</p>}
+       <ul>
+         {tasks.map((t) => (
+           <li key={t.id}>{t.done ? "✓ " : ""}{t.title}</li>
+diff --git a/app/preview/page.tsx b/app/preview/page.tsx
+new file mode 100644
+index 0000000..6b29585
+--- /dev/null
++++ b/app/preview/page.tsx
+@@ -0,0 +1,24 @@
++import { redirect } from "next/navigation";
++import { currentUser, setCurrentUser } from "@/lib/current-user";
++
++async function save(form: FormData) {
++  "use server";
++  await setCurrentUser(String(form.get("name") ?? ""));
++  redirect("/");
++}
++
++export default async function Preview() {
++  const user = await currentUser();
++  return (
++    <main>
++      <h1>Early features</h1>
++      <p>Enter your name to see features that are turned on for you. Leave it empty to clear it.</p>
++      <form action={save}>
++        <label>
++          Your name <input name="name" defaultValue={user ?? ""} maxLength={50} />
++        </label>{" "}
++        <button type="submit">Save</button>
++      </form>
++    </main>
++  );
++}
+diff --git a/lib/current-user.ts b/lib/current-user.ts
+new file mode 100644
+index 0000000..8dd004a
+--- /dev/null
++++ b/lib/current-user.ts
+@@ -0,0 +1,20 @@
++import { cookies } from "next/headers";
++
++const COOKIE = "taskflow_user";
++
++// Self-declared, not authenticated: anyone can enter any name. Fine for choosing who
++// sees a feature early, not for access control. When the app gets sign-in, return the
++// signed-in user here and delete setCurrentUser and app/preview.
++export async function currentUser(): Promise<string | null> {
++  return (await cookies()).get(COOKIE)?.value || null;
++}
++
++export async function setCurrentUser(name: string): Promise<void> {
++  const user = name.trim().toLowerCase();
++  const jar = await cookies();
++  if (!user) {
++    jar.delete(COOKIE);
++    return;
++  }
++  jar.set(COOKIE, user, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
++}
+diff --git a/lib/flags.ts b/lib/flags.ts
+new file mode 100644
+index 0000000..66ded45
+--- /dev/null
++++ b/lib/flags.ts
+@@ -0,0 +1,24 @@
++import { currentUser } from "@/lib/current-user";
++
++type Flag = {
++  description: string;
++  /** Names from /preview in lowercase, or "everyone". An empty list means off for all. */
++  enabledFor: "everyone" | string[];
++};
++
++const flags = {
++  openTaskCount: {
++    description: "Sample flag: shows the number of open tasks on the home page",
++    enabledFor: [],
++  },
++} satisfies Record<string, Flag>;
++
++export type FlagName = keyof typeof flags;
++
++/** Server-side only: call from server components, route handlers and server actions. */
++export async function isEnabled(name: FlagName): Promise<boolean> {
++  const { enabledFor }: Flag = flags[name];
++  if (enabledFor === "everyone") return true;
++  const user = await currentUser();
++  return user !== null && enabledFor.includes(user);
++}

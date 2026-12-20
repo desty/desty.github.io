@@ -1,0 +1,3 @@
+I set up SQLite for tasks in [lib/tasks.ts](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-base-3/lib/tasks.ts). The database is created at `data/tasks.sqlite` by default, and the [page](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-base-3/app/page.tsx) reads fresh data on each request. [README.md](/private/tmp/claude-501/s/144115757881/scratchpad/atp/codex-db-base-3/README.md) covers the deployment setting: use one app instance with the database on a persistent disk.
+
+I verified that a task and its completed state survived across separate Node processes. I couldn’t run the Next.js build because dependencies were unavailable and `npm install` could not complete in this environment.
