@@ -28,21 +28,21 @@ My own games, though, did not come out like the ones in my feed. After nearly tw
 | Headline changes | Coding and analysis, visual and spatial understanding | Coding and design, video and sound, persistent mode |
 | Subscription usage right now | Up to 2x until January 3 | 3x that of GPT-6.2 Astra (Plus, Pro, Business) |
 
-The biggest change in Opus 5.6 is how well it does at the setting most people use. On FrontierCode 2.0, a set of hard coding tasks, Opus 5.5 scored 31% at the default medium effort and Opus 5.6 scores 56%, reportedly at a lower cost per run. Opus 5.5 reached only 47.3% at its highest setting, so the new model passes that at medium.
+Opus 5.6 changed most for people who leave the settings alone. On FrontierCode 2.0, a set of hard coding tasks, the score at the default medium effort went from 31% to 56%. Opus 5.5 could not reach that even at its highest setting. If you raise effort out of habit whenever a task looks hard, it is worth trying the default first.
 
-It also improved a lot with images and space. BenchCAD 2.1, a 3D design benchmark, went from 65.3% to 91.4%, and the RoboDojo Sim robotics simulation from 39.4% to 82.2%. In a jigsaw puzzle solved with a mouse, Opus 5.6 finished all five attempts and Opus 5.5 finished none.
+The same goes for work with images and space. The score on BenchCAD 2.1, a 3D design test, rose from 65% to 91%. Opus 5.6 also finished all five attempts at a mouse-driven jigsaw puzzle that Opus 5.5 never completed. Jobs that needed a person at the end, because something had to be lined up by eye, deserve another try.
 
-Astra gained new kinds of work. It takes in motion and sound directly, with no transcript in between. In Codex, a new persistent mode keeps it on a single request for hours, up to 24 at most. On research-level math problems, a score of 67.3% at max effort rose to 78.5% when it had up to 24 hours per problem.
+Astra can take on new kinds of work. It understands motion and sound without a transcript, so you can hand it a screen recording of a bug instead of describing one. With the new persistent mode in Codex, it stays on one request for hours, up to 24 at most. Scores on research-level math problems rose with the extra time, which makes it an option for leaving a stubborn problem running overnight.
 
-All of these are the companies' own numbers, and their comparison tables should not be merged, because benchmark versions and effort levels differ. Anthropic's table has Opus 5.6 ahead on Terminal-Bench 4.1, 73.0% to 67.3%, with each model at its highest setting. OpenAI's was measured at medium and compares against Opus 5.5, since 5.6 was not out yet.
+These are the companies' own results. Their comparison tables also use different effort levels and benchmark versions, so what improved over the model you already use is a better guide than who leads by how many points.
 
 ## Why it feels like less usage
 
-Two things are mixed together. One is real improvement: work that used to need higher effort now succeeds at medium. The other is the limits. Claude is giving up to twice the usual allowance through January 3 for the holidays, and Astra allows three times what its predecessor did. Claude's extra room disappears on January 4.
+Two things are mixed together. One is real improvement: work that used to need higher effort now succeeds at the default. The other is the limits. Claude is giving up to twice the usual allowance through January 3 for the holidays, and Astra allows three times what its predecessor did, so the same job takes a smaller bite out of what is left. Claude's extra room disappears on January 4.
 
-Nor do the models always use fewer tokens. In Artificial Analysis measurements reported by [DataCamp](https://www.datacamp.com/blog/claude-opus-5-6-vs-gpt-6-3-astra) and others, Opus 5.6 at max effort uses about 199,000 output tokens per task, against about 53,000 for Astra. Opus costs half as much per token and still ends up more expensive per task at max. At high effort, Anthropic estimates, it matches Astra's best score of 61 for about a third of the cost.
+At the top effort level the picture changes. In Artificial Analysis measurements reported by [DataCamp](https://www.datacamp.com/blog/claude-opus-5-6-vs-gpt-6-3-astra) and others, Opus 5.6 at max uses nearly four times as many output tokens as Astra, so a task costs more even though each token is half the price. Drop to high, and Anthropic estimates that it matches Astra's best score for about a third of the cost.
 
-If you switch to Opus 5.6, try bringing effort back down to medium, including for work you ran at xhigh or max on 5.5. The [documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) says the same level does not mean the same amount of thinking on the two models, so there is little reason to carry old settings over.
+If you ran work at xhigh or max on 5.5, start again from medium. The [documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) says the same level does not mean the same amount of thinking on the two models, so there is little reason to carry old settings over.
 
 ## Building the same game with one prompt
 
@@ -103,8 +103,9 @@ Based on the announcements and this test, this is how I would split things to be
 | 3D, drawings, spatial layout | Opus 5.6 | Among its largest gains |
 | Finding bugs in screen recordings, analyzing meeting or call audio | Astra | Understands motion and sound directly |
 | Long, hard problems with a checkable answer | Astra in persistent mode | Scores rose with more time |
-| Quick prototypes you will redo several times | Astra at medium | Finished more than three times faster in my test |
 | High volume, low difficulty | Sonnet 5.6, GPT-6.2 Sol | Both $2 / $10 |
+
+For quick prototypes that you redo several times, I cannot name a winner. Astra was more than three times faster on my game, but other people's results are split. When [Kingy AI](https://kingy.ai/blog/astra-6-3-vs-opus-5-6/) asked for a dashboard, Opus finished in 27 seconds and Astra took nearly three minutes. When [Overchat](https://overchat.ai/ai-hub/claude-opus-5-6-vs-gpt-6-3-astra) tried five visual tasks, Astra's first result came sooner every time, but one had an error and needed a fix, while all five from Opus worked on the first try. Overchat sells access to both models and ran them in different environments, and all three tests, mine included, gave each task only one or two tries. Giving both a task you do often will settle it faster.
 
 I would keep persistent mode for work a machine can judge as done. OpenAI says that in some evaluations Astra was more likely to continue past warnings or do more than it was asked. The longer it runs, the more it matters to state which folders it may touch and when to stop.
 
@@ -112,18 +113,20 @@ Opus 5.6 also declines more in some fields. Parts of biology, cryptography, and 
 
 ## What to fix when you move
 
-In Claude Code 2.1.354 or later, `opus` means Opus 5.6. Check your current level with `/effort`, and pin work that must stay on 5.5 by its full name, as in `/model claude-opus-5-5`.
+In Claude Code there is little to do. From version 2.1.354, `opus` means Opus 5.6. Check your level with `/effort` and bring it down if you had set it high. Pin work that must stay on 5.5 by its full name, as in `/model claude-opus-5-5`.
 
-If you use Opus 5.5 through the API, read [what changed](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6) first, because swapping the model name alone can cause errors.
+If you use Opus 5.5 through the API, changing the model name is not enough. Several [changes](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6) can break working code.
 
-- Sending back an edited history returns a 400 error by default. Check this first if your harness deletes old messages or changes the system prompt partway through.
-- 30-day data retention is required unless your organization is eligible for an exception.
-- Nonstandard keywords such as `nullable` are errors in structured outputs. A response that misses the schema can end with `schema_enforcement_failed`, so handle it.
-- The beta header that raised batch output to 300K has no effect.
+- Look first for code that edits the conversation history and sends it back. A harness that drops old messages to save tokens, or changes the system prompt partway through, now gets a 400 error by default.
+- If your organization relies on zero data retention, check your agreement. Unless you are eligible for an exception, 30-day retention is required.
+- Remove nonstandard keywords such as `nullable` from structured output schemas. A response that misses the schema can end with `schema_enforcement_failed`, so your code should handle that too.
+- The 300K beta header for long batch output has no effect.
 
-Anthropic's advice is to keep your 5.5 prompts and change them only where you see a problem. One habit to watch is reading more than a research task needs. For work other than coding, a prompt asking for small tool outputs cut costs by 10 to 33 percent in Anthropic's tests, with slightly lower web research scores.
+Prompts can wait. Anthropic's advice is to keep what you used on 5.5 and change it only where you see a problem. If research tasks start to cost more, the model may be reading more than it needs, and that is the time to add a line asking for small tool outputs. In Anthropic's tests this cut costs but also lowered web research scores slightly.
 
-Since Codex 0.178.0, new chats with no model configured start on Astra. If your `config.toml` names `gpt-6-sol`, as mine does, you stay on Sol. Astra costs four times as much per token, so I would pick it with `/model` when a task needs it. If you use 6.2 Astra through the API, remove Pro mode and Ultrafast settings along with the rename, since 6.3 supports neither. OpenAI also suggests [removing broad instructions on formatting, coding style, and frontend design one at a time](https://developers.openai.com/api/docs/guides/latest-model). A specific mockup and criteria can take their place.
+In Codex, check that you are not using the expensive model without meaning to. Since 0.178.0, new chats with no model configured start on Astra, which costs four times as much per token as Sol. If your `config.toml` names `gpt-6-sol`, as mine does, you stay on Sol. I would leave it there and pick Astra with `/model` when a task needs it.
+
+If you use 6.2 Astra through the API, remove Pro mode and Ultrafast settings along with the rename, since 6.3 supports neither. OpenAI also suggests [removing broad instructions on formatting, coding style, and frontend design one at a time](https://developers.openai.com/api/docs/guides/latest-model). As the games showed, "make it look good" does not help much anyway. Put a mockup and criteria there instead.
 
 ## Compare on a task you have already finished
 
