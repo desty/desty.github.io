@@ -1,6 +1,6 @@
 ---
 title: "Skydive, ChatGPT's Agent That Watches Your Screen as Video: What Got Faster and Where to Use It"
-summary: "On December 14, 2026, OpenAI added Skydive to the ChatGPT desktop app. Ask by voice or text, and the AI watches your screen and either marks where to click or clicks and types for you. Earlier computer use sent screenshots back and forth; Skydive streams the whole desktop to the model as live video and your voice as audio tokens. OpenAI says the time from seeing something new to clicking on it is 17 to 26 times shorter, and that an OSWorld task now takes about 2 minutes instead of 11, but it only says accuracy was similar and publishes no figure. Open-source alternatives Opensky and Dive Makeup appeared the same night and three days later. They offer other operating systems, your own API key or a local model, and a read-only default, but Hacker News commenters pointed out that the live video input behind Skydive's speed lives in the model and is hard to copy. Even on the $100 Pro plan, using nothing but Skydive exhausts the weekly allowance in about five hours. Based on OpenAI's documents, the system card, and community reaction, this post covers what Skydive changed, which tasks to give it and which to keep, and what to set up first."
+summary: "On December 14, 2026, OpenAI added Skydive to the ChatGPT desktop app. Ask by voice or text, and the AI watches your screen and either marks where to click or clicks and types for you. Earlier computer use sent screenshots back and forth; Skydive streams the whole desktop to the model as live video and your voice as audio tokens. OpenAI says the time from seeing something new to clicking on it is 17 to 26 times shorter, and that an OSWorld task now takes about 2 minutes instead of 11, but it only says accuracy was similar and publishes no figure. Open-source alternatives Opensky and Dive Makeup appeared the same night and three days later. They offer other operating systems, your own API key or a local model, and a read-only mode, but Hacker News commenters pointed out that the live video input behind Skydive's speed lives in the model and is hard to copy. Even on the $100 Pro plan, using nothing but Skydive exhausts the weekly allowance in about five hours. Based on OpenAI's documents, the system card, and community reaction, this post covers what Skydive changed, which tasks to give it and which to keep, and what to set up first."
 date: "2026-12-19T14:00:00+09:00"
 tags:
   - openai
@@ -38,7 +38,7 @@ On accuracy, OpenAI only says it was similar and gives no number. What got faste
 
 ## What the open-source alternatives showed
 
-Opensky went up the night Skydive launched. It is MIT-licensed and runs on macOS, Windows, and Linux. You can sign in with a ChatGPT account, bring your own API key, or keep everything on your computer with Ollama and Whisper. Dive Makeup, released three days later under Apache-2.0, is written in Go without Electron and says it uses about 30 MB of memory. It is read-only by default: it watches and guides, and taking control requires turning it on in a separate approval window. It pauses screen capture when a password manager or an OS authentication prompt comes to the front, and it includes offline practice spaces you can try without an API key.
+Opensky went up the night Skydive launched. It is MIT-licensed and runs on macOS, Windows, and Linux. You can sign in with a ChatGPT account, bring your own API key, or keep everything on your computer with Ollama and Whisper. Dive Makeup, released three days later under Apache-2.0, is written in Go without Electron and says it uses about 30 MB of memory. Its permission modes range from read-only, where it watches and guides, to full automation. Current direct downloads preselect `AI Auto`, so switch to read-only if you want guidance alone. It pauses screen capture when a password manager or an OS authentication prompt comes to the front, and it includes offline practice spaces you can try without an API key.
 
 The features the two projects lead with show what people found missing in Skydive.
 
@@ -47,7 +47,7 @@ The features the two projects lead with show what people found missing in Skydiv
 | Operating systems | macOS 26+ at launch, Windows added December 18 | Both support macOS, Windows, and Linux; Dive Makeup from macOS 14 |
 | Price | Officially Pro and Business Premium only | Choice of ChatGPT account, your own API key, or a local model |
 | Privacy | Screen video goes to OpenAI | With a local model, the screen never leaves the computer |
-| Permissions | Moves between guiding and acting as asked | Dive Makeup defaults to read-only guidance |
+| Permissions | Moves between guiding and acting as asked | Dive Makeup offers a read-only mode |
 
 Hacker News commenters also pointed out that the alternatives are built differently. Under the Opensky post, one wrote that it is "a turn-based, screenshot-taking tool. Nowhere near Skydive architecturally," and others explained that Skydive's core is streaming audio and video straight into the model. On-screen markings, voice input, and cross-platform support can be built in an app, but the ability to take in live video and act on it right away lives in the model. Dive Makeup letting users pick real-time models such as Gemini Live or OpenAI's real-time voice model as the primary model looks like an attempt to close part of that gap. Neither project has published speed or accuracy comparisons with Skydive under the same conditions.
 
@@ -87,7 +87,7 @@ Before you start:
 4. Practice stopping it first. Pressing Escape twice is fastest, but if a cursor is blinking in a text field, Escape can clear what you typed, so use the stop button then.
 5. Watch the usage alerts. Listening time counts, so end the session when you're not using it.
 
-The open-source alternatives are worth considering if you're on Linux or macOS 14 or 15, which Skydive doesn't support, or if you don't want your screen to leave the machine. Expect them to be slower than Skydive for now, since they work from screenshots, and use them mainly for guidance. Dive Makeup's read-only default suits that.
+The open-source alternatives are worth considering if you're on Linux or macOS 14 or 15, which Skydive doesn't support, or if you don't want your screen to leave the machine. Expect them to be slower than Skydive for now, since they work from screenshots, and use them mainly for guidance. Dive Makeup's read-only mode suits that, but you have to select it.
 
 ## Where this leaves us
 
