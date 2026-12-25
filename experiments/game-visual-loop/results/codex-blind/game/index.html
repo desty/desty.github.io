@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Rush • Mirage Bay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#301440;color:white;font:italic 900 min(2vw,3.5vh) Arial,sans-serif;font-variant-numeric:tabular-nums;user-select:none}
+#view,#fx{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;inset:4% 3%;pointer-events:none;filter:drop-shadow(0 3px 4px #150b3988)}
+#board{display:flex;gap:.22em}
+.tile{transform:skew(-10deg);background:linear-gradient(110deg,#140d30f5,#261741be);padding:.35em .75em;border-bottom:.12em solid #66fff6}
+.tile:first-child{border-color:#ffdf29}
+small{font:bold .46em Arial,sans-serif;display:block;letter-spacing:.2em;color:#78fff3}
+.tile:first-child small,b{color:#ffe633}
+strong{font-size:1.55em;letter-spacing:-.045em}
+i{opacity:.7;font-size:.8em}
+#watch{margin-left:auto;text-align:right;border-color:#ff5281}
+#time{font-size:1.32em}
+#map{position:absolute;bottom:0;width:7.6em;height:7.6em}
+#speed{position:absolute;bottom:1%;right:0;text-align:right;line-height:1}
+#km{font-size:3.55em;letter-spacing:-.07em;-webkit-text-stroke:.035em}
+#bar{height:.38em;width:9em;transform:skew(-22deg);margin:.24em 0;background:#191535bb;mask:repeating-linear-gradient(90deg,black 0 4%,transparent 4% 5%)}
+#fill{height:100%;background:linear-gradient(90deg,#55fffc 55%,#ffea31 75%,#ff396d);transform-origin:left}
+#center,#hint,#notice{position:absolute;width:100%;text-align:center}
+#center{top:32%;font-size:5em;line-height:1;color:#ffe738;-webkit-text-stroke:.035em;text-shadow:.05em .06em #e83262,.085em .1em #260f39}
+#hint{bottom:1%;font-size:.58em;letter-spacing:.065em}
+#notice{top:19%;font-size:.8em;letter-spacing:.15em;color:#fff575;text-shadow:1px 2px 3px #311447}
+#result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skew(-6deg);padding:1em 2.4em;background:#130d30ef;text-align:center;border-top:.18em solid #ff4777;border-bottom:.18em solid #60fff5;line-height:1.6}
+#result b{font-size:2.6em;line-height:1.3}
+#result div{display:flex;justify-content:space-between;gap:3em;font-size:.7em}
+</style>
+<canvas id="view"></canvas><canvas id="fx"></canvas>
+<div id="hud">
+<div id="board">
+<div class="tile"><small>POSITION</small><strong><b id="pos">4</b></strong> <i>/ 4</i></div>
+<div class="tile"><small>LAP</small><strong id="lap">1</strong> <i>/ 3</i></div>
+<div id="watch" class="tile"><small>RACE TIME</small><strong id="time">00:00.000</strong></div>
+</div>
+<canvas id="map" width="420" height="420"></canvas>
+<div id="speed"><span id="km">0</span>　<b style="font-size:.64em">KM/H</b><div id="bar"><div id="fill"></div></div></div>
+<div id="center"></div><div id="notice"></div><div id="hint">↑ 가속　 ↓ 브레이크　 ← → 조향　 R 다시 시작</div>
+<section hidden id="result"></section></div>
+<script src="race.js"></script>
+</html>

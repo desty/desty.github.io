@@ -1,0 +1,1 @@
+{"name":"game-visual-loop","private":true,"type":"module","dependencies":{"three":"0.188.0","playwright-core":"1.66.1","@modelcontextprotocol/sdk":"1.32.3","zod":"4.6.7"}}

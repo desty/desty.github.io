@@ -1,0 +1,4 @@
+node_modules/
+results/*/log.jsonl
+results/*/stderr.txt
+fixture/lib/
