@@ -19,8 +19,6 @@ Tomorrow, November 30, is also when the 50% introductory discount on Argon and C
 
 Using Google's launch announcements, DeepMind model cards, the API pricing page, and Artificial Analysis (AA) per-effort Intelligence Index and cost-per-task measurements, this post answers three questions: which of the four Gemini 4 models actually sit on the cost-performance frontier from December onward, what code and configuration changes are needed when moving off Argon or 3.8 Flash, and how developers using **Google AI Pro ($19.99/month)** inside **Antigravity** (`agy` CLI and IDE) can mix these models without hitting the 5-hour rolling and weekly quota walls. I did not run new API benchmark suites myself; all figures come from public model cards and AA data.
 
-<!-- Author check: if you have compared Argon (Medium), Neon, and Hydrogen first-hand in Antigravity, add a sentence or two on latency and quota feel here -->
-
 ---
 
 ## Release Timeline and the December 1 Price Sheet

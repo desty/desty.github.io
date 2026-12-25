@@ -19,8 +19,6 @@ The background is simple. Models know the names `<dialog>`, the Popover API, and
 
 I checked three things. I read the code and commit history of the publish repository and the source repository ([modern-web-guidance-src](https://github.com/GoogleChrome/modern-web-guidance-src)) to see how guides are built and how they change week to week. I ran the published CLI 1.0.0 to see how browser support policy is applied. And I gave Claude Code the same four web UI tasks three times without the skill and three times with it, then compared which APIs the generated code used. I did not test the results in a browser, so the experiment only says which APIs were used.
 
-<!-- Author check: why this topic, and any first-hand experience of agents writing outdated web patterns -->
-
 ## Why a browser vendor ships guidance for coding agents
 
 The README states the reason: "Coding agents often default to older patterns because LLM training data contains vast amounts of legacy code." Even when a model knows an API exists, it lacks enough real implementation patterns to write production code with it. Paul Irish of Chrome put it more bluntly in his [Show HN post](https://news.ycombinator.com/item?id=50443812) on release day: models know these features by name but "consistently won't default to using the platform-native solution and instead prefer the incumbent `<div>`+JS based pattern."

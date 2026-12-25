@@ -19,8 +19,6 @@ Chrome 팀이 11월 10일 [Modern Web Guidance](https://github.com/GoogleChrome/
 
 이 글에서는 세 가지를 확인했다. 배포용 저장소와 원본 저장소([modern-web-guidance-src](https://github.com/GoogleChrome/modern-web-guidance-src))의 코드와 커밋 이력을 읽고 가이드가 어떤 구조로 만들어져 매주 바뀌는지 봤다. npm에 올라간 CLI 1.0.0을 직접 실행해 브라우저 지원 정책이 어떻게 적용되는지 확인했다. 그리고 Claude Code에 같은 웹 UI 과제 4개를 스킬 없이 3번, 스킬을 켜고 3번 시켜 생성된 코드의 API를 비교했다. 브라우저에서 결과 화면을 검증하지는 않았으므로, 실험 결과는 "어떤 API를 썼는가"까지만 말한다.
 
-<!-- 필자 확인: 이 소재를 고른 이유, 필자가 평소 웹 UI 작업에서 에이전트가 낡은 패턴을 쓴다고 느낀 경험이 있다면 여기에 한두 문장 -->
-
 ## 브라우저 벤더가 에이전트용 가이드를 내는 이유
 
 README가 밝힌 이유는 이렇다. "LLM 학습 데이터에는 레거시 코드가 매우 많아서 코딩 에이전트는 오래된 패턴을 기본값으로 쓰는 경우가 많다." 모델이 API를 알더라도 실제 프로덕션 코드에 필요한 구현 패턴은 부족하다는 설명도 붙어 있다. 1.0 출시 날 Chrome의 Paul Irish가 Hacker News에 올린 [Show HN 글](https://news.ycombinator.com/item?id=50443812)은 더 직접적이다. 모델은 이런 기능을 이름으로는 알지만 "플랫폼 기본 기능을 기본값으로 쓰지 않고 기존의 `<div>`+JS 패턴을 고른다"는 것이다.

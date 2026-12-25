@@ -19,8 +19,6 @@ The main architectural change is how it stacks depth. Inkling 2 Mini has 26.4B p
 
 This post cross-checks the launch documentation, the two Hugging Face repositories ([`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) and the variable-loop research checkpoint [`TML-d24-varloop-research`](https://huggingface.co/thinkingmachines/TML-d24-varloop-research)), vLLM's day-0 implementation notes, Unsloth's GGUF memory figures, and Artificial Analysis (AA) independent measurements. It focuses on four questions: what extra loop passes improve and what they leave unchanged, how "1M context on a 32 GB machine" actually adds up in memory, why token volume and completion speed move in opposite directions, and what to change when moving from local models like Qwen3.8-27B or Gemma 4 31B. I did not download or run the model myself; all figures come from public configs and measurements.
 
-<!-- Author check: if you have run `ollama run inkling-2-mini` on your own Mac or GPU, add a sentence or two on real-world latency or coding agent feel here -->
-
 ---
 
 ## Making 48 Logical Visits Out of 24 Physical Layers

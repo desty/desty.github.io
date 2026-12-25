@@ -19,8 +19,6 @@ draft: false
 
 이 글에서는 공식 발표문, Hugging Face에 함께 올라온 두 저장소([`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini)와 가변 루프 연구용 체크포인트 [`TML-d24-varloop-research`](https://huggingface.co/thinkingmachines/TML-d24-varloop-research))의 설정 및 평가표, vLLM의 Day-0 지원 문서, Unsloth의 GGUF 메모리 측정값, Artificial Analysis(이하 AA)의 독립 측정치를 대조해 세 가지를 따져본다. 가중치 루프가 무엇을 높이고 무엇은 높이지 못하는지, "32GB 기기에서 100만 토큰 컨텍스트"라는 숫자가 로컬 메모리에서 실제로 어떻게 계산되는지, 기존 Qwen3.8-27B나 Gemma 4 31B를 쓰던 환경에서 옮길 때 어떤 설정을 고쳐야 하는지다. 모델을 직접 내려받아 실행하지는 않았고 공개된 설정과 측정치로 계산했다.
 
-<!-- 필자 확인: 로컬 장비(Mac 또는 GPU)에서 직접 ollama run inkling-2-mini를 돌려 본 체감이나 기존 로컬 코딩 모델과의 비교 경험이 있다면 도입부나 로컬 실행 절에 한두 문장 추가 -->
-
 ---
 
 ## 24개 물리 층으로 48층 깊이를 내는 구조

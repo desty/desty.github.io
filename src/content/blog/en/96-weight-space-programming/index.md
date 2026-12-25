@@ -20,8 +20,6 @@ The headline result drew immediate attention. Working in a Python kernel without
 
 Within two weeks, three independent audit and evaluation papers ([arXiv:2611.08070](https://arxiv.org/abs/2611.08070), [arXiv:2611.09382](https://arxiv.org/abs/2611.09382), and [arXiv:2611.18553](https://arxiv.org/abs/2611.18553)) put those claims to the test. Comparing the original logs, Simon Willison's local laptop replication, `dspy-wsp`'s implementation, and the three follow-up studies shows what is genuinely new here and what is an illusion of the experimental setup.
 
-<!-- Author check: add a sentence or two on your first impression of WSP or how you see it connecting to #54 Prime Agent and #73 Jev -->
-
 ---
 
 ## How the 0.016% Weight Edit on Qwen3.5-0.8B Actually Worked

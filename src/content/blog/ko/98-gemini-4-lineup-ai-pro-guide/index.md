@@ -19,8 +19,6 @@ draft: false
 
 이 글에서는 Google 공식 발표문과 DeepMind 모델 카드, API 요금표, Artificial Analysis(이하 AA)가 측정한 `thinking_level`별 지능 지수와 작업당 비용을 모아 세 가지를 따져본다. 네 모델 중 12월 정가 기준으로 비용 대비 성능이 남는 모델이 무엇인지, 기존 Argon과 3.8 Flash 사용자는 코드를 어떻게 고쳐 어디로 옮겨야 하는지, 그리고 개인 개발자가 Google AI Pro($19.99/월) 구독으로 Antigravity(`agy` CLI / IDE)와 Gemini 앱을 쓸 때 5시간·주간 한도에 걸리지 않으려면 모델을 어떻게 나눠 써야 하는지다. 직접 API 벤치마크를 돌리지는 않았고 공개된 모델 카드와 AA 측정치로 계산했다.
 
-<!-- 필자 확인: Antigravity에서 Argon(Medium)이나 Neon, Hydrogen을 실제로 번갈아 써 보며 느낀 속도·쿼터 체감이 있다면 도입부나 마지막 절에 한두 문장 추가 -->
-
 ---
 
 ## 네 원소 모델의 일정과 12월 1일 이후 요금표
