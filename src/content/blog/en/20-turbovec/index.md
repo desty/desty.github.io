@@ -79,7 +79,7 @@ In #02 I brought up the **Jevons paradox** (efficiency gains don't cut consumpti
 Once 10 million vectors fit in a laptop's 4GB and the training step is gone, the move isn't "let's conserve the vector DB" — it's **"let's put RAG everywhere by default."** A few directions:
 
 - **Part of managed vector-DB demand drains to local.** The value of doing training, tuning, and scaling for you weakens. The zone where "vector search is just one library call" gets wider.
-- **On-prem and privacy-sensitive domains open up.** Since data never has to leave the device, RAG adoption gets easier in heavily regulated areas (finance, healthcare, public sector — and the high-risk domain I worked through in my [ISMS-P case](/projects/)).
+- **On-prem and privacy-sensitive domains open up.** Since data never has to leave the device, RAG adoption gets easier in heavily regulated areas (finance, healthcare, public sector — and the high-risk domain I worked through in my [ISMS-P case](/en/projects/)).
 - **Embedding compression becomes a "standard layer."** Just as [Headroom (#18)](/en/blog/18-headroom/) made context compression a default layer in front of the model, vector compression will become an obvious slot in the RAG pipeline.
 
 And the bigger picture — **where does the data-oblivious property leak to next?** It went from KV cache (#02) to vector search (#20). Image and multimodal embeddings, item vectors in recommender systems, on-device search… math not bound to data keeps crossing domains.
