@@ -20,7 +20,7 @@ const guide = Astro.props
 const { title, summary } = guide.data
 ---
 
-<PageLayout title={title} description={summary}>
+<PageLayout title={title} description={summary} publishDate={guide.data.date} modifiedDate={guide.data.updated} tags={guide.data.tags} schemaType="TechArticle">
   <TopLayout>
     <div class="animate">
       <ArticleTopLayout entry={guide} />

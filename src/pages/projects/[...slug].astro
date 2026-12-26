@@ -20,7 +20,7 @@ const project = Astro.props
 const { title, summary } = project.data
 ---
 
-<PageLayout title={title} description={summary}>
+<PageLayout title={title} description={summary} publishDate={project.data.date} modifiedDate={project.data.updated} tags={project.data.tags} schemaType="CreativeWork">
   <TopLayout>
     <div class="animate">
       <ArticleTopLayout entry={project} />

@@ -2,6 +2,7 @@
 title: "Gemini 4 원소 라인업 정리: Carbon·Neon·Hydrogen 합류와 12월 정가 전환 뒤에 바꿀 것"
 summary: "12월 1일이면 Gemini 4 Argon의 출시 할인이 끝나 API 단가가 두 배가 된다. 11월에 나온 Neon은 medium으로만 돌려도 Artificial Analysis 지수가 Argon보다 2점 높고 작업당 비용은 절반이 안 된다. 더 가벼운 Hydrogen도 xhigh로 올리면 Argon을 앞선다. 그래서 평소 작업은 Neon, 반복 작업은 Hydrogen으로 나누고 Carbon은 Neon으로 풀리지 않는 문제에만 써 보는 편이 낫다. 옮길 때는 기본 thinking_level이 high로 바뀌는 점을 조심해야 한다. 모델 이름만 바꾸면 생각이 길어져 비용이 오를 수 있다. Argon과 3.8 Flash에서 옮기는 방법과 Google AI Pro 구독자가 5시간·주간 한도를 아껴 쓰는 방법을 함께 적었다."
 date: "2026-11-29T13:30:00+09:00"
+updated: "2026-12-25T15:33:00+09:00"
 tags:
   - gemini
   - gemini-4

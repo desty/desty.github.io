@@ -83,7 +83,7 @@ Claude의 방향은 범용 비서가 아니라 **고신뢰 업무에 특화된 v
 
 핵심 문제는 **작업 격리, 코드 변경 검증, 병렬 에이전트 실행**이다. 필요한 파일과 의존성을 정확히 찾고, 안전한 환경에서 실행하고, 여러 작업이 충돌하지 않도록 격리해야 한다.
 
-여기서 중요한 교훈: 에이전트 결과물이 "텍스트 답변"이 아니라 **diff**다. 에이전트 품질은 대화 품질이 아니라 **실제 변경의 정확성, 테스트 통과, 리뷰 가능성**으로 측정된다. [블로그 #11](/blog/cognitive-debt-and-agentic-coding/)에서 다룬 감독의 역설이 여기서 가장 첨예하게 드러난다.
+여기서 중요한 교훈: 에이전트 결과물이 "텍스트 답변"이 아니라 **diff**다. 에이전트 품질은 대화 품질이 아니라 **실제 변경의 정확성, 테스트 통과, 리뷰 가능성**으로 측정된다. [블로그 #11](/blog/11-cognitive-debt-and-agentic-coding/)에서 다룬 감독의 역설이 여기서 가장 첨예하게 드러난다.
 
 ### OpenAI / Codex: 범용 Agent Runtime
 
@@ -119,7 +119,7 @@ ServiceNow형 에이전트는 task agent보다 **process agent**에 가깝다. �
 
 Account, Lead, Case 같은 CRM 객체 기반으로 추론하고, follow-up, quote, case update 같은 비즈니스 액션을 수행한다.
 
-배울 점은 에이전트의 메모리가 단순 대화 이력이 아니라, **비즈니스 객체와 관계 그래프**여야 한다는 것이다. [블로그 #13](/blog/ai-ready-data/)에서 다룬 AI-Ready Data의 조건이 여기서 직접적으로 적용된다 — 에이전트가 잘 작동하려면 도메인 객체가 구조화되어 있어야 한다.
+배울 점은 에이전트의 메모리가 단순 대화 이력이 아니라, **비즈니스 객체와 관계 그래프**여야 한다는 것이다. [블로그 #13](/blog/13-ai-ready-data/)에서 다룬 AI-Ready Data의 조건이 여기서 직접적으로 적용된다 — 에이전트가 잘 작동하려면 도메인 객체가 구조화되어 있어야 한다.
 
 ### 개발자 인사이트
 
@@ -209,7 +209,7 @@ CREATED → PLANNING → WAITING_FOR_TOOL → RUNNING → WAITING_FOR_APPROVAL �
 Retrieve evidence → Rank evidence → Extract facts → Generate answer → Check answer against evidence
 ```
 
-이 구조가 없으면 할루시네이션을 통제하기 어렵다. [블로그 #13](/blog/ai-ready-data/)에서 다룬 것처럼, evidence의 품질은 결국 데이터의 AI-Ready 수준에 달려 있다.
+이 구조가 없으면 할루시네이션을 통제하기 어렵다. [블로그 #13](/blog/13-ai-ready-data/)에서 다룬 것처럼, evidence의 품질은 결국 데이터의 AI-Ready 수준에 달려 있다.
 
 ### 패턴 6. Evaluator as First-class Component
 
@@ -309,7 +309,7 @@ Retrieve evidence → Rank evidence → Extract facts → Generate answer → Ch
 
 **특히 중요한 건 3, 7, 8이다.** 많은 사람이 1, 2에서 멈춘다. 하지만 제품 수준의 에이전트는 상태 관리, 권한 관리, 평가 체계가 없으면 운영할 수 없다.
 
-[블로그 #12](/blog/dx-for-ax/)에서 다룬 AX 시대의 개발자 역량과 연결하면 — tool calling과 RAG는 "기본기"이고, state machine과 evaluation은 "차별화 역량"이다. 에이전트 엔지니어의 진짜 가치는 **모델을 잘 부르는 것이 아니라, 실행 시스템을 설계하는 능력**에서 나온다.
+[블로그 #12](/blog/12-dx-for-ax/)에서 다룬 AX 시대의 개발자 역량과 연결하면 — tool calling과 RAG는 "기본기"이고, state machine과 evaluation은 "차별화 역량"이다. 에이전트 엔지니어의 진짜 가치는 **모델을 잘 부르는 것이 아니라, 실행 시스템을 설계하는 능력**에서 나온다.
 
 기초부터 시작하려면 [AI Agent 가이드](/guides/agent/)를, 패턴을 심화하려면 [Agentic AI 패턴 가이드](/guides/agentic-patterns/)를 참고하라.
 

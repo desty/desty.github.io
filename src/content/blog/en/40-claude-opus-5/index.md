@@ -2,6 +2,7 @@
 title: "99% of Fable 5 at Half the Price — Migrating to Opus 5 Starts with Deletion, Not Addition"
 summary: "On July 24 Anthropic shipped Claude Opus 5 — its fourth release in two months, with an unapologetic positioning: Fable 5-class performance at half the price ($5/$25). But read the migration guide and an unfamiliar pattern emerges: there are more instructions to **delete from your existing prompts** than to add. Delete 'verify your work.' Delete 'delegate more to subagents.' [#21](/blog/21-claude-fable-5/) argued that prompts had become brakes rather than accelerators — Opus 5 now asks you to take your foot off the brake entirely. Benchmark scrutiny, two breaking changes including thinking-on-by-default, the deletion list, and the 'asymmetric diet' I found by cracking open the generational system prompts in the public leak repository."
 date: "2026-07-26T10:00:00"
+updated: "2026-09-24T12:37:00+09:00"
 tags:
   - claude-opus-5
   - llm

@@ -91,7 +91,7 @@ Once a model overcomes those weaknesses, the prosthetics **stay and obstruct.** 
 
 So the center of gravity of control shifted — **from "prose instructions about process" to "outcome + constraints + structured parameters."** Opus's effort and adaptive-thinking dials sit exactly here. You used to tune effort with sentences; now you tune it with a dial and use the prompt only to point at the destination.
 
-This is the continuation of ["agent engineering" from post #14](/en/blog/14-agent-engineering). The higher the model climbs, the more the human designs not the model's internals but the **contract around it** — goals, constraints, success criteria, tool boundaries.
+This is the continuation of ["agent engineering" from post #14](/en/blog/14-agent-engineering/). The higher the model climbs, the more the human designs not the model's internals but the **contract around it** — goals, constraints, success criteria, tool boundaries.
 
 ---
 

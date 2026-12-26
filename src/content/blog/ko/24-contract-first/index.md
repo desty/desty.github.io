@@ -98,7 +98,7 @@ Kotlin Spring Boot와 Python FastAPI를 같이 쓰는 환경이라도 공통화�
 
 표준화할 건 결국 네 가지로 좁혀진다 — OpenAPI Contract, Mock 데이터, 공통 Error/Pagination/Nullable 규칙, Contract 테스트. Kotlin Spring과 FastAPI를 같이 써도 기준을 프레임워크가 아니라 HTTP 계약에 두면 공통화된다.
 
-[#22](/blog/22-recursive-self-improvement/)에서 실행은 공짜가 됐고 병목이 판단으로 옮겨갔다고 했다. 계약 우선 협업은 그 판단을 코드 이전에 못 박는 구체적인 방법이다. 바이브코딩 시대의 핵심 역량은 코드를 빨리 쓰는 능력이 아니라, **AI와 팀이 함께 오해 없이 읽을 수 있는 계약을 설계하는 능력**이다. 인지적 부채를 다룬 [#11](/blog/11-cognitive-debt-and-agentic-coding)에서부터 이어온 이야기의, 가장 실무적인 결론이다.
+[#22](/blog/22-recursive-self-improvement/)에서 실행은 공짜가 됐고 병목이 판단으로 옮겨갔다고 했다. 계약 우선 협업은 그 판단을 코드 이전에 못 박는 구체적인 방법이다. 바이브코딩 시대의 핵심 역량은 코드를 빨리 쓰는 능력이 아니라, **AI와 팀이 함께 오해 없이 읽을 수 있는 계약을 설계하는 능력**이다. 인지적 부채를 다룬 [#11](/blog/11-cognitive-debt-and-agentic-coding/)에서부터 이어온 이야기의, 가장 실무적인 결론이다.
 
 ---
 

@@ -2,6 +2,7 @@
 title: "Grok Bot, Meta Muse, OpenAI Dots, Claude Duet 실사용 사례와 4사 설계 비교"
 summary: "클라우드 컴퓨터에서 계속 일하고 먼저 말을 거는 봇이 네 개로 늘었다. Grok Bot, Meta Muse, OpenAI Dots, Claude Duet을 써 본 사람들의 이야기를 찾아보니, 메일과 캘린더, 내 파일처럼 접근을 허락한 곳에서는 일을 곧잘 끝냈다. 반면 쇼핑몰이나 가입 페이지에서는 로봇 차단과 로그인에 자주 막혔다. Muse는 미뤄 둔 집안일을 끝냈지만 캠핑용품 500달러어치를 사게 했고, Duet은 잘못 적힌 일정을 먼저 찾아냈다. 회사가 보여 준 예시와 실제 사용기를 나눠 살펴보고, 어떤 일부터 맡기면 좋을지와 처음 일주일 동안 확인할 것을 적었다."
 date: "2026-11-29T13:15:00+09:00"
+updated: "2026-12-25T15:40:00+09:00"
 tags:
   - ai-agent
   - agent-engineering

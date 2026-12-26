@@ -1,0 +1,40 @@
+---
+import PageLayout from "@layouts/PageLayout.astro"
+import TopLayout from "@layouts/TopLayout.astro"
+import BottomLayout from "@layouts/BottomLayout.astro"
+import { SOCIALS } from "@consts"
+import { localizedPath, type Lang } from "@lib/i18n"
+import { t } from "@lib/ui-strings"
+
+type Props = { lang: Lang }
+const { lang } = Astro.props
+const sections = ["blog", "guides", "study", "projects"]
+---
+
+<PageLayout title={t("page.about.title", lang)} description={t("page.about.desc", lang)} schemaType="ProfilePage">
+  <TopLayout>
+    <h1 class="animate page-heading">
+      {t("page.about.title", lang)}
+    </h1>
+  </TopLayout>
+  <BottomLayout>
+    <article class="animate">
+      <p><Fragment set:html={t("about.intro1", lang)} /> {t("about.intro2", lang)}</p>
+      <h2>{t("about.topicsHeading", lang)}</h2>
+      <p>{t("about.topics", lang)}</p>
+      <ul>
+        {sections.map((name) => (
+          <li>
+            <a href={localizedPath(lang, `/${name}`)}>{t(`page.${name}.title`, lang)}</a>: {t(`page.${name}.desc`, lang)}
+          </li>
+        ))}
+      </ul>
+      <h2>{t("section.contact", lang)}</h2>
+      <ul>
+        {SOCIALS.map((social) => (
+          <li><a href={social.HREF} target="_blank" rel="me">{social.NAME}</a></li>
+        ))}
+      </ul>
+    </article>
+  </BottomLayout>
+</PageLayout>

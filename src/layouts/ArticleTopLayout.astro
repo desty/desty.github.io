@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content"
 import { formatDate, readingTime, mdLinksToHtml } from "@lib/utils"
 import { getLangFromUrl, localizedPath } from "@lib/i18n"
+import { SITE } from "@consts"
 import { t } from "@lib/ui-strings"
 
 type Props = {
@@ -10,8 +11,11 @@ type Props = {
 
 const { entry } = Astro.props
 const { collection, data, body } = entry
-const { title, summary, date } = data
+const { title, summary, date, updated } = data
 const lang = getLangFromUrl(Astro.url)
+
+// 발행 당일의 수정은 화면에 표시하지 않는다
+const updatedLabel = updated && formatDate(updated, lang) !== formatDate(date, lang) ? formatDate(updated, lang) : null
 
 const demoUrl = collection === "projects" ? data.demoUrl : null
 const repoUrl = collection === "projects" || collection === "guides" || collection === "study" ? data.repoUrl : null
@@ -37,7 +41,9 @@ const backLabel = collection === "blog" ? t("article.backBlog", lang) : collecti
         <use href="/ui.svg#calendar"/>
       </svg>
       {formatDate(date, lang)}
+      {updatedLabel && <span>({t("article.updated", lang)}: {updatedLabel})</span>}
     </div>
+    <a href={localizedPath(lang, "/about")} rel="author" class="normal-case underline underline-offset-2">{SITE.AUTHOR}</a>
     <div class="flex items-center gap-2">
       <svg class="size-5 stroke-current">
         <use href="/ui.svg#book-open"/>

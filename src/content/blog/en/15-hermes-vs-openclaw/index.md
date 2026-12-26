@@ -265,7 +265,7 @@ Notable: Hermes provides `hermes claw migrate` for migrating from OpenClaw. It t
 
 ## Conclusion: What Do You Expect From Your Agent?
 
-Mapping the [9 agent components from blog #14](/en/blog/agent-engineering/) onto these two projects reveals a pattern.
+Mapping the [9 agent components from blog #14](/en/blog/14-agent-engineering/) onto these two projects reveals a pattern.
 
 Hermes **digs deep into the Agent Layer** — skill accumulation, MoA, subagent delegation, prefix cache optimization. The direction: an agent that gets smarter every day.
 

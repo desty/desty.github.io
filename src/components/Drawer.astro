@@ -1,11 +1,12 @@
 ---
 import { SITE, LINKS } from "@consts"
 import { cn } from "@lib/utils"
-import { getLangFromUrl, localizedPath, getAlternateUrl, languages } from "@lib/i18n"
+import { getLangFromUrl, localizedPath, languages } from "@lib/i18n"
+import { getTranslation } from "@lib/translations"
 
 const { pathname } = Astro.url
 const lang = getLangFromUrl(Astro.url)
-const alt = getAlternateUrl(Astro.url)
+const alt = await getTranslation(Astro.url)
 
 const effectivePath = lang === "en" ? pathname.replace(/^\/en/, "") || "/" : pathname
 const effectiveSubpath = effectivePath.match(/[^/]+/g)

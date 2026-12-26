@@ -9,6 +9,8 @@ const ui: Record<string, Record<Lang, string>> = {
   // About
   "about.intro1": { ko: "<b><i>개발자</i></b>입니다. 만들고 부수는 걸 좋아합니다.", en: "I'm a <b><i>developer</i></b>. I love building and breaking things." },
   "about.intro2": { ko: "도전적인 프로젝트와 문제 해결에서 동기를 얻으며, 깔끔한 코드와 좋은 사용자 경험을 만드는 데 관심이 많습니다.", en: "Motivated by challenging projects and problem-solving, with a passion for clean code and great user experiences." },
+  "about.topicsHeading": { ko: "이 블로그에서 다루는 것", en: "What I write about" },
+  "about.topics": { ko: "주로 AI 에이전트와 LLM, 개발 도구를 다룹니다. 공식 문서와 논문, 공개된 코드를 읽고, 필요하면 직접 실험한 결과를 함께 적습니다.", en: "Mostly AI agents, LLMs, and developer tools. I read the official docs, papers, and public code, and include results from my own experiments where I ran them." },
 
   // Section headers
   "section.recentPosts": { ko: "최근 글", en: "Recent Posts" },
@@ -32,11 +34,15 @@ const ui: Record<string, Record<Lang, string>> = {
   "article.viewStudy": { ko: "스터디 보기", en: "View Study" },
   "article.viewDemo": { ko: "데모 보기", en: "View Demo" },
   "article.viewRepo": { ko: "저장소 보기", en: "View Repo" },
+  "article.updated": { ko: "수정", en: "Updated" },
   "article.prev": { ko: "이전 글", en: "Previous" },
   "article.next": { ko: "다음 글", en: "Next" },
 
   // Page descriptions
-  "site.description": { ko: "개발자 desty의 블로그 & 포트폴리오.", en: "Developer desty's blog & portfolio." },
+  "site.description": { ko: "개발자 desty가 AI 에이전트, LLM, 개발 도구를 조사하고 직접 실험한 내용을 정리하는 블로그입니다.", en: "Developer desty's blog on AI agents, LLMs, and developer tools, with source research, code analysis, and hands-on experiments." },
+  "page.home.title": { ko: "AI 에이전트와 개발 블로그", en: "AI Agents and Software Development Blog" },
+  "page.about.title": { ko: "About", en: "About" },
+  "page.about.desc": { ko: "AI 에이전트와 LLM, 개발 도구에 대한 글을 쓰는 개발자 desty를 소개합니다.", en: "About desty, a developer who writes about AI agents, LLMs, and developer tools." },
   "page.blog.title": { ko: "Blog", en: "Blog" },
   "page.blog.desc": { ko: "개발과 기술에 대한 글을 씁니다.", en: "Writing about development and technology." },
   "page.projects.title": { ko: "Projects", en: "Projects" },

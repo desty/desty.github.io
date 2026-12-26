@@ -21,7 +21,7 @@ draft: false
 
 이 층은 결국 "모델 바깥"의 문제다. 컨텍스트, 스킬, 도구 정의, task 분해, 검증기. Anthropic이 [Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)에서 정리한 evaluator-optimizer 패턴이나, OpenAI Agents SDK의 Runner 추상화, Martin Fowler가 [harness engineering](https://martinfowler.com/articles/harness-engineering.html)이라고 부른 것. 전부 inner loop을 잘 돌리는 기술이다. Böckeler의 한 줄 공식이 깔끔하다. **Agent = Model + Harness.**
 
-그런데 이 얘기는 [전에 「모델 바깥의 전쟁」에서 한 번 길게 다뤘다](/blog/14-agent-engineering). `Plan → Act → Observe → Verify`, evaluator를 일급 요소로 두기, 상태 기계, 사람이 게이트를 쥐는 액션. loop engineering 글에 나오는 inner loop 얘기는 거의 그것의 재탕이다. 그래서 여기서는 빠르게 넘어간다. 새로운 건 한 칸 바깥에 있다.
+그런데 이 얘기는 [전에 「모델 바깥의 전쟁」에서 한 번 길게 다뤘다](/blog/14-agent-engineering/). `Plan → Act → Observe → Verify`, evaluator를 일급 요소로 두기, 상태 기계, 사람이 게이트를 쥐는 액션. loop engineering 글에 나오는 inner loop 얘기는 거의 그것의 재탕이다. 그래서 여기서는 빠르게 넘어간다. 새로운 건 한 칸 바깥에 있다.
 
 ## 새로운 절반: 누가 일을 시키나
 
@@ -74,4 +74,4 @@ Osmani가 남긴 경고가 정확하다. 검증 없는 루프는 오류를 복�
 
 > 루프를 만들어라. 단, 그냥 버튼 누르는 사람이 아니라 *계속 엔지니어로 남을 작정인 사람*처럼 만들어라.
 
-이건 [전에 「병목은 이미 판단으로 옮겨갔다」에서 한 얘기](/blog/22-recursive-self-improvement)와 같은 자리에서 만난다. 코드를 쓰는 일이 거의 공짜가 되면서 병목이 판단으로 옮겨갔다고 썼는데, loop engineering은 그 판단을 *시스템 설계*로 옮긴 버전이다. 정지조건을 어떻게 짜고, 검증을 누구에게 맡기고, 자율성 다이얼을 어디까지 올릴지 — 그게 이제 엔지니어가 실제로 설계하는 것이다. 루프를 잘 돌리는 회사가 빨라지는 게 아니다. 자는 동안에도 학습하는 시스템을 가진 회사가 복리로 벌어진다.
+이건 [전에 「병목은 이미 판단으로 옮겨갔다」에서 한 얘기](/blog/22-recursive-self-improvement/)와 같은 자리에서 만난다. 코드를 쓰는 일이 거의 공짜가 되면서 병목이 판단으로 옮겨갔다고 썼는데, loop engineering은 그 판단을 *시스템 설계*로 옮긴 버전이다. 정지조건을 어떻게 짜고, 검증을 누구에게 맡기고, 자율성 다이얼을 어디까지 올릴지 — 그게 이제 엔지니어가 실제로 설계하는 것이다. 루프를 잘 돌리는 회사가 빨라지는 게 아니다. 자는 동안에도 학습하는 시스템을 가진 회사가 복리로 벌어진다.

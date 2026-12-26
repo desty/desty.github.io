@@ -98,7 +98,7 @@ The grounds are in the data. AI writes the syntax and the surface better than hu
 
 What's left to standardize comes down to four things — the OpenAPI Contract, mock data, common Error/Pagination/Nullability rules, and contract tests. Even running Kotlin Spring and FastAPI side by side, put the basis on the HTTP contract rather than the framework and it unifies.
 
-In [#22](/blog/22-recursive-self-improvement/) I wrote that execution became free and the bottleneck moved to judgment. Contract-first collaboration is the concrete way to nail that judgment down before the code. The core capability of the vibe-coding era isn't writing code fast — it's **designing a contract the AI and the team can both read without misunderstanding.** It's the most practical conclusion of the thread running since [#11](/blog/11-cognitive-debt-and-agentic-coding) on cognitive debt.
+In [#22](/blog/22-recursive-self-improvement/) I wrote that execution became free and the bottleneck moved to judgment. Contract-first collaboration is the concrete way to nail that judgment down before the code. The core capability of the vibe-coding era isn't writing code fast — it's **designing a contract the AI and the team can both read without misunderstanding.** It's the most practical conclusion of the thread running since [#11](/blog/11-cognitive-debt-and-agentic-coding/) on cognitive debt.
 
 ---
 

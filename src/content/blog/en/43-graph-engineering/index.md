@@ -2,6 +2,7 @@
 title: "The Loop Isn't Dead, It Got Demoted — Graph Engineering and the Two Things It Actually Names"
 summary: "In July, 'graph engineering' started making the rounds in the agent world — the fourth label after prompt, context, and loop engineering. As with every new coinage, half of it is marketing. But this one has a twist: the same name is being used for two different things — orchestration graphs that shape the work, and knowledge/memory graphs that hold what the system knows. Both are worth digging into. The former is converging on a principle — models judge, code routes — and the latter's indexing cost dropped a thousandfold in eighteen months, changing the adoption math. This post covers the term's lineage, sorts out the two branches, and gives the criteria for deciding whether your system actually needs a graph."
 date: "2026-07-31T10:00:00"
+updated: "2026-12-25T16:32:00+09:00"
 tags:
   - graph-engineering
   - agent-engineering

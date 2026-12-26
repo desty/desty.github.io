@@ -2,6 +2,7 @@
 title: "How People Actually Use Grok Bot, Meta Muse, OpenAI Dots, and Claude Duet, and Why the Four Labs Built Them Differently"
 summary: "Four companies now offer bots that keep working on a cloud computer and message you first: Grok Bot, Meta Muse, OpenAI Dots, and Claude Duet. In published accounts, they did well with email, calendars, and personal files they had access to, but often stopped at bot checks and logins on shopping and sign-up pages. Muse cleared overdue chores and also ran up $500 in camping gear, while Duet spotted a showing entered on the wrong day. This post separates company examples from real use, suggests what to hand over first, and explains what to check during the first week."
 date: "2026-11-29T13:15:00+09:00"
+updated: "2026-12-25T15:40:00+09:00"
 tags:
   - ai-agent
   - agent-engineering

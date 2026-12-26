@@ -7,14 +7,23 @@ import Drawer from "@components/Drawer.astro"
 import { SITE } from "@consts"
 import { getLangFromUrl } from "@lib/i18n"
 
-const { title, description, author, publishDate, tags } = Astro.props
+interface Props {
+  title: string
+  description: string
+  publishDate?: Date
+  modifiedDate?: Date
+  tags?: string[]
+  schemaType?: string
+}
+
+const { title, description, publishDate, modifiedDate, tags, schemaType } = Astro.props
 const lang = getLangFromUrl(Astro.url)
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
-    <BaseHead title={`${title} | ${SITE.TITLE}`} description={description} author={author} publishDate={publishDate} tags={tags} />
+    <BaseHead title={`${title} | ${SITE.TITLE}`} headline={title} description={description} publishDate={publishDate} modifiedDate={modifiedDate} tags={tags} schemaType={schemaType} />
   </head>
   <body>
     <Header />

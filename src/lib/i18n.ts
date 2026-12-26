@@ -8,19 +8,15 @@ export function getLangFromUrl(url: URL): Lang {
   return defaultLang
 }
 
-export function localizedPath(lang: Lang, path: string): string {
-  const stripped = path.replace(/^\/(ko|en)\//, "/")
-  if (lang === defaultLang) return stripped
-  return `/${lang}${stripped}`
+// GitHub Pages는 디렉터리 주소에 슬래시가 없으면 301로 이동시키므로 파일이 아닌 경로는 슬래시로 끝낸다
+function withTrailingSlash(path: string): string {
+  return path.endsWith("/") || /\.[a-z]+$/i.test(path) ? path : `${path}/`
 }
 
-export function getAlternateUrl(currentUrl: URL): { lang: Lang; href: string } {
-  const currentLang = getLangFromUrl(currentUrl)
-  const targetLang = currentLang === "ko" ? "en" : "ko"
-  return {
-    lang: targetLang,
-    href: localizedPath(targetLang, currentUrl.pathname),
-  }
+export function localizedPath(lang: Lang, path: string): string {
+  const stripped = withTrailingSlash(path.replace(/^\/(ko|en)\//, "/"))
+  if (lang === defaultLang) return stripped
+  return `/${lang}${stripped}`
 }
 
 export function filterByLang<T extends { id: string }>(

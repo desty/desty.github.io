@@ -83,7 +83,7 @@ Named [Leader in Gartner's 2026 Magic Quadrant for Enterprise AI Coding Agents](
 
 The key challenge is **task isolation, code change verification, and parallel agent execution.** Finding the right files and dependencies, executing in sandboxed environments, isolating multiple tasks to prevent conflicts.
 
-The crucial insight: agent output isn't "text answers" — it's **diffs.** Agent quality is measured by **change accuracy, test passage, and reviewability** — not conversation quality. The [supervision paradox from blog #11](/en/blog/cognitive-debt-and-agentic-coding/) is sharpest here.
+The crucial insight: agent output isn't "text answers" — it's **diffs.** Agent quality is measured by **change accuracy, test passage, and reviewability** — not conversation quality. The [supervision paradox from blog #11](/en/blog/11-cognitive-debt-and-agentic-coding/) is sharpest here.
 
 ### OpenAI / Codex: General-purpose Agent Runtime
 
@@ -119,7 +119,7 @@ Central object: **customer, account, case, opportunity.**
 
 Reasoning is grounded on CRM objects like Account, Lead, and Case, performing business actions like follow-ups, quotes, and case updates.
 
-The lesson: agent memory shouldn't be simple conversation history — it should be **business objects and relationship graphs.** The [AI-Ready Data conditions from blog #13](/en/blog/ai-ready-data/) apply directly here — agents need structured domain objects to function well.
+The lesson: agent memory shouldn't be simple conversation history — it should be **business objects and relationship graphs.** The [AI-Ready Data conditions from blog #13](/en/blog/13-ai-ready-data/) apply directly here — agents need structured domain objects to function well.
 
 ### Developer Insight
 
@@ -209,7 +209,7 @@ For high-trust agents, the "generate answer first, attach evidence later" approa
 Retrieve evidence → Rank evidence → Extract facts → Generate answer → Check answer against evidence
 ```
 
-Without this structure, hallucination is uncontrollable. As covered in [blog #13](/en/blog/ai-ready-data/), evidence quality ultimately depends on how AI-Ready your data is.
+Without this structure, hallucination is uncontrollable. As covered in [blog #13](/en/blog/13-ai-ready-data/), evidence quality ultimately depends on how AI-Ready your data is.
 
 ### Pattern 6. Evaluator as First-class Component
 
@@ -309,7 +309,7 @@ For growing as an agent engineer, this order is effective:
 
 **Items 3, 7, and 8 are critical.** Most people stop at 1 and 2. But production-grade agents cannot operate without state management, permission management, and evaluation systems.
 
-Connecting this to the [developer competencies for the AX era from blog #12](/en/blog/dx-for-ax/): tool calling and RAG are "fundamentals" — state machines and evaluation are "differentiators." An agent engineer's real value comes from **the ability to design execution systems, not call models well.**
+Connecting this to the [developer competencies for the AX era from blog #12](/en/blog/12-dx-for-ax/): tool calling and RAG are "fundamentals" — state machines and evaluation are "differentiators." An agent engineer's real value comes from **the ability to design execution systems, not call models well.**
 
 For foundations, see the [AI Agent Guide](/en/guides/agent/). For pattern deep-dives, see the [Agentic AI Patterns Guide](/en/guides/agentic-patterns/).
 

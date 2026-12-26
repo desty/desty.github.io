@@ -18,7 +18,7 @@ export async function GET(context: Context) {
 
   return rss({
     title: SITE.TITLE,
-    description: "Developer desty's blog & portfolio.",
+    description: "Developer desty's blog on AI agents, LLMs, and developer tools, with source research, code analysis, and hands-on experiments.",
     site: context.site,
     items: items.map((item) => ({
       title: item.data.title,

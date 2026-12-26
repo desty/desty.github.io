@@ -2,6 +2,7 @@
 title: "Opus 5.6 and GPT-6.3 Astra: What Changed and What to Hand Each One, Tested by Building the Same Game"
 summary: "GPT-6.3 Astra arrived on December 11 and Claude Opus 5.6 on December 21, and both give the impression of producing a lot for little usage. At the same price as Opus 5.5, Opus 5.6 raises the coding score at its default medium effort from 31% to 56%. Astra understands video and sound directly and can stay on one request for up to 24 hours. Asked for a 3D racing game with the same prompt, both delivered a complete game in one go, but the design I left open came out as a palm-lined coast all three times. This post covers what changed, which work to give each model, where to start with effort, and what to fix in prompts and code when moving from Opus 5.5 or GPT-6 Sol."
 date: "2026-12-25T16:23:00+09:00"
+updated: "2026-12-25T16:38:00+09:00"
 tags:
   - claude
   - openai

@@ -64,7 +64,7 @@ So "domain expertise" is gaining value on two layers at once. *Who instructs the
 
 ## In the end, back to judgment
 
-This picture meets up with what I wrote before in ["The Bottleneck Already Moved to Judgment."](/blog/22-recursive-self-improvement) Once writing code is nearly free, what's left is deciding what to build and why, and telling whether the result is right. Anthropic's data effectively put numbers on that hunch.
+This picture meets up with what I wrote before in ["The Bottleneck Already Moved to Judgment."](/blog/22-recursive-self-improvement/) Once writing code is nearly free, what's left is deciding what to build and why, and telling whether the result is right. Anthropic's data effectively put numbers on that hunch.
 
 One more thing worth keeping: most of the gain comes not from deep mastery but from a working grasp. Success jumps going from novice to intermediate, and the slope from intermediate to expert is gentle. It means anyone who truly understands the problem they're solving, in any field, can now do technical work they couldn't before. And without that understanding, you get far less out of the same tool.
 

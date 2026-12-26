@@ -3,7 +3,7 @@ import type { Site, Page, Links, Socials } from "@types"
 // Global
 export const SITE: Site = {
   TITLE: "desty",
-  DESCRIPTION: "개발자 desty의 블로그 & 포트폴리오.",
+  DESCRIPTION: "개발자 desty가 AI 에이전트, LLM, 개발 도구를 조사하고 직접 실험한 내용을 정리하는 블로그입니다.",
   AUTHOR: "desty",
 }
 

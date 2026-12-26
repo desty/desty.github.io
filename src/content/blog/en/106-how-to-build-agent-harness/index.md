@@ -2,6 +2,7 @@
 title: "How Agent Harnesses and Orchestration Got Here, and What to Build First If You Start Now"
 summary: "In a harness that cut every command off at 30 seconds, an agent checked on one long job 334 times and spent about $71. When the model could choose how long to wait, the same task cost a little over $2. Coding agents at the end of 2026 are deciding less on the model's behalf, while the code around the model (sandboxing, permissions, recovery) keeps growing. Drawing on December's FreeHand paper, a comparison of three open-source harnesses, and recent multi-agent experiments, this post works out what to hand to the model, what to keep in code, and in what order to build, using an agent that upgrades library versions as the example."
 date: "2026-12-25T16:15:00+09:00"
+updated: "2026-12-25T16:43:00+09:00"
 tags:
   - harness-engineering
   - agent-engineering

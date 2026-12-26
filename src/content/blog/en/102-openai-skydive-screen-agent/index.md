@@ -2,6 +2,7 @@
 title: "Skydive, ChatGPT's Agent That Watches Your Screen as Video: What Got Faster and Where to Use It"
 summary: "On December 14, 2026, OpenAI added Skydive to the ChatGPT desktop app. Ask by voice or text, and the AI watches your screen and either marks where to click or clicks and types for you. Earlier computer use sent screenshots back and forth; Skydive streams the whole desktop to the model as live video and your voice as audio tokens. OpenAI says the time from seeing something new to clicking on it is 17 to 26 times shorter, and that an OSWorld task now takes about 2 minutes instead of 11, but it only says accuracy was similar and publishes no figure. Open-source alternatives Opensky and Dive Makeup appeared the same night and three days later. They offer other operating systems, your own API key or a local model, and a read-only mode, but Hacker News commenters pointed out that the live video input behind Skydive's speed lives in the model and is hard to copy. Even on the $100 Pro plan, using nothing but Skydive exhausts the weekly allowance in about five hours. Based on OpenAI's documents, the system card, and community reaction, this post covers what Skydive changed, which tasks to give it and which to keep, and what to set up first."
 date: "2026-12-19T14:00:00+09:00"
+updated: "2026-12-25T15:46:00+09:00"
 tags:
   - openai
   - computer-use
