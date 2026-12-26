@@ -15,7 +15,7 @@ This is the sixth post in the series where I look at new model releases, and onc
 
 I wanted to know whether the two "cheaper" claims mean the same thing. I didn't run the models myself. Instead I collected the Intelligence Index (v4.3.2) scores and cost-per-task figures that Artificial Analysis (AA) publishes for each model at each reasoning-effort level, and did the arithmetic. The AA index is a weighted average of ten evaluations across agentic work, coding, knowledge, and scientific reasoning; cost per task is the tokens each model actually used on those evaluations multiplied by list prices.
 
-So every number here reflects AA's task mix, not necessarily yours. The last section describes how to check the same things on your own workload. Note also that the AA index has been restructured since [#57](/blog/57-gemini-grok-migration/), so scores quoted there aren't comparable with the ones below.
+So every number here reflects AA's task mix, not necessarily yours. The last section describes how to check the same things on your own workload. Note also that the AA index has been restructured since [#57](/en/blog/57-gemini-grok-migration/), so scores quoted there aren't comparable with the ones below.
 
 ---
 
@@ -110,7 +110,7 @@ On Anthropic's side, the 40% claim holds at medium effort, as shown above. What 
 
 ## Caching narrows the gap
 
-Everything above uses AA's task mix. In agent loops that resend a long history every turn, caching changes the arithmetic. As covered in [#48](/blog/48-cache-hit-rate/), cache reads make up a large share of the bill in these workloads.
+Everything above uses AA's task mix. In agent loops that resend a long history every turn, caching changes the arithmetic. As covered in [#48](/en/blog/48-cache-hit-rate/), cache reads make up a large share of the bill in these workloads.
 
 The notable detail this time is that **both models charge the same $0.20 for cache reads.** Opus 5.5's uncached input is twice Sol's price, but cached input costs the same. Here's one turn with a 100K-token prompt and 2K output tokens at different cache hit rates (cache writes excluded):
 
@@ -181,7 +181,7 @@ Both announcements said "cheaper," but AA's numbers show the savings come from d
 
 So which model is cheaper depends on the quality you need. For an AA index of 48 or below, GPT-6 Sol and Luna are cheaper; above that, Opus 5.5 at medium or high is. For cache-heavy agents, the gap between the two is smaller than the price sheet suggests.
 
-The first practical step is to set effort explicitly in code. Opus 5.5's default dropped to medium, and the same effort name means a different amount of thinking on each model. In [#40](/blog/40-claude-opus-5/) the question was what to delete from your prompts, and in [#57](/blog/57-gemini-grok-migration/) it was what quietly changed on the price sheet. This time, add one more: **cost per task at each effort level.**
+The first practical step is to set effort explicitly in code. Opus 5.5's default dropped to medium, and the same effort name means a different amount of thinking on each model. In [#40](/en/blog/40-claude-opus-5/) the question was what to delete from your prompts, and in [#57](/en/blog/57-gemini-grok-migration/) it was what quietly changed on the price sheet. This time, add one more: **cost per task at each effort level.**
 
 ---
 

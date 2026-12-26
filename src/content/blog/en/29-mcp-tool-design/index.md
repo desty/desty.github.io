@@ -33,7 +33,7 @@ And the most-missed one — **more tools is worse.** Throw 50 at it and the mode
 
 By now it should feel familiar. Good names, a clear contract, strict types, least privilege, guards on irreversible actions — these are instincts anyone good at API design already had. Tool design isn't a new field; it's **API design with the consumer swapped to a model.**
 
-Exactly two things differ. First, the description is read by a model, not a person — so the description *is* a prompt. Second, get it wrong and the model doesn't "throw an error" — it *wanders*. It quietly calls the wrong tool and produces a plausible failure. So the weight lands in the same place [we saw in "Agree on the Contract First"](/blog/24-contract-first/) — how you define the interface becomes the synchronization point of collaboration. The other party just happens to be a model, not a human team.
+Exactly two things differ. First, the description is read by a model, not a person — so the description *is* a prompt. Second, get it wrong and the model doesn't "throw an error" — it *wanders*. It quietly calls the wrong tool and produces a plausible failure. So the weight lands in the same place [we saw in "Agree on the Contract First"](/en/blog/24-contract-first/) — how you define the interface becomes the synchronization point of collaboration. The other party just happens to be a model, not a human team.
 
 ## The two most common mistakes
 
@@ -43,6 +43,6 @@ One, **rebuilding what already exists.** Major systems — GitHub, Slack, databa
 
 ## Why MCP, why now
 
-The timing isn't a coincidence either. If [last time, watching OKF](/blog/28-open-knowledge-format/), we saw the standard for what a model "knows" converging bottom-up, MCP is the next slot over — the standard for what a model "does." As agents got smarter, what people actually wanted wasn't a model that knows more but one that actually does things, and MCP is the plumbing bolted onto that demand.
+The timing isn't a coincidence either. If [last time, watching OKF](/en/blog/28-open-knowledge-format/), we saw the standard for what a model "knows" converging bottom-up, MCP is the next slot over — the standard for what a model "does." As agents got smarter, what people actually wanted wasn't a model that knows more but one that actually does things, and MCP is the plumbing bolted onto that demand.
 
 So the question isn't "how do I build an MCP server." That's a few days. The real question is "how do I design tools a model won't fumble." I wrote up that answer on one page in the [MCP & Tool Design Guide](https://desty.github.io/mcp-guide/en/) — the three primitives, how it works, and 10 tool-design principles.

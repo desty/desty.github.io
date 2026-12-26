@@ -68,7 +68,7 @@ OpenSandbox's [Credential Vault](https://open-sandbox.ai/guides/credential-vault
 
 FQDN allow/deny rules and nftables can be layered on top, allowing destinations such as PyPI and a model API while denying everything else. On Kubernetes, `NET_ADMIN` is removed from the user container and granted only to the egress sidecar. On ingress, endpoint resolution returns access headers with the address so SDK users do not have to construct routing tokens.
 
-This is the opposite of the shared-computer agent design discussed in [#56](/blog/56-grok-bot-shared-computer/). Instead of accumulating state and credentials inside the computer where agents live, OpenSandbox keeps work environments disposable and authority at the boundary proxy. **A sandbox boundary must include credentials and network paths, not just a filesystem.**
+This is the opposite of the shared-computer agent design discussed in [#56](/en/blog/56-grok-bot-shared-computer/). Instead of accumulating state and credentials inside the computer where agents live, OpenSandbox keeps work environments disposable and authority at the boundary proxy. **A sandbox boundary must include credentials and network paths, not just a filesystem.**
 
 ## At Scale, Lifecycle Becomes the Product
 
@@ -109,7 +109,7 @@ The first adoption question should not be “is the SDK convenient?” It should
 
 Calling OpenSandbox “an open-source E2B” is only half right. The experience is a remote-sandbox SDK, but the codebase's center of gravity is not cloning one provider. It combines public specifications, runtime adapters, an injected execution daemon, and network and credential sidecars to **standardize the boundary between agents and compute.**
 
-In [#35](/blog/35-harness-engineering/) I used the equation Agent = Model + Harness. Sandbox sounded like one feature in the harness. Once agents work for hours, multiply in parallel, and log into external services, however, the sandbox becomes a small operating-system platform. It must manage lifecycle, state, files, ports, authority, secrets, networking, and observability alongside process execution.
+In [#35](/en/blog/35-harness-engineering/) I used the equation Agent = Model + Harness. Sandbox sounded like one feature in the harness. Once agents work for hours, multiply in parallel, and log into external services, however, the sandbox becomes a small operating-system platform. It must manage lifecycle, state, files, ports, authority, secrets, networking, and observability alongside process execution.
 
 The 14,547 stars do not prove that OpenSandbox is already a standard. They prove demand for **a common execution contract separated from models and agent frameworks.** Even if this project is not the eventual winner, its question remains: why do we swap models freely while rebuilding execution infrastructure for every agent? The most important OpenSandbox code is not the code that starts Docker. It is the four API boundaries drawn around that question.
 

@@ -72,7 +72,7 @@ Reassembled as a prescription, the cases read like this.
 
 **4. A warming call before any parallel volley.** The cache becomes readable only after the first response starts. Simultaneous fire means everyone misses.
 
-**5. Treat hit rate like uptime.** Set alerts; when it drops, suspect a deploy. The [Claude Code documentation's list of cache-breaking actions](https://code.claude.com/docs/en/prompt-caching) is a good reference — model switches, effort-level changes, even toggling an MCP server are all part of the cache key. [#44](/blog/44-surviving-model-churn/) discussed the cost of model migration; full cache invalidation is one more line on that invoice.
+**5. Treat hit rate like uptime.** Set alerts; when it drops, suspect a deploy. The [Claude Code documentation's list of cache-breaking actions](https://code.claude.com/docs/en/prompt-caching) is a good reference — model switches, effort-level changes, even toggling an MCP server are all part of the cache key. [#44](/en/blog/44-surviving-model-churn/) discussed the cost of model migration; full cache invalidation is one more line on that invoice.
 
 Provider policies diverge more than you'd expect. In summary:
 

@@ -15,7 +15,7 @@ Lauren Tan worked at Meta, Netflix and Cursor, and is on the React core team wor
 
 This post answers two questions. If no human reads the code before merge, what does that job instead? And how much of it can a team on an ordinary budget bring over? I read the transcripts of two talks (a 59-minute Maven workshop on August 12 and a 38-minute talk released September 21), posts by her and a teammate on X, and [pstack](https://github.com/cursor/plugins/tree/main/pstack), which is published under MIT in Cursor's official plugin repository. I read pstack at 0.15.5 (commit `ecc249f`, September 25) along with its 90 commits since May 22. Dune, the framework at the center of the talk, is not public, so I cover it only through what she said and the principles visible in pstack. The only experiment is a reproduction of the patch-id rule.
 
-[#74](/blog/74-jev-completion-evidence/) covered checking an agent's completion report against execution evidence, and [#56](/blog/56-grok-bot-shared-computer/) covered Grok Bot's security design. This post looks only at the merge decision.
+[#74](/blog/74-jev-completion-evidence/) covered checking an agent's completion report against execution evidence, and [#56](/en/blog/56-grok-bot-shared-computer/) covered Grok Bot's security design. This post looks only at the merge decision.
 
 ## Reading the code moved to after the merge
 
@@ -121,7 +121,7 @@ pstack's commit history shows an interesting pattern. Commit [#419](https://gith
 
 Explanations of how to verify were cut because the model now follows them without the text. Over the same period, the Shipping playbook's independent verdict, the patch-id rule and the contiguous-verified-run rule all stayed. On September 9 a rule was even added: every claim carries its evidence or its label (measured, inferred or guess) in the same sentence.
 
-My reading: as models improve, sentences explaining what to do become unnecessary, while rules that fix structure, such as who judges and which code a verdict applies to, stay regardless of model strength. [#44](/blog/44-surviving-model-churn/) covered the assets that survive model changes, and pstack's history points the same way.
+My reading: as models improve, sentences explaining what to do become unnecessary, while rules that fix structure, such as who judges and which code a verdict applies to, stay regardless of model strength. [#44](/en/blog/44-surviving-model-churn/) covered the assets that survive model changes, and pstack's history points the same way.
 
 ## Cost, and what is not verified
 

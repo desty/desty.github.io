@@ -12,7 +12,7 @@ tags:
 draft: false
 ---
 
-The model-release series has mostly covered API-only models such as Claude, GPT, Gemini, and Grok. The last open-weight model I looked at was [Kimi K3 in #33](/blog/33-kimi-k3/) in July. Between September and mid-October, five labs announced large "open-weight" models, and once I lined up the announcements, the same word described quite different states.
+The model-release series has mostly covered API-only models such as Claude, GPT, Gemini, and Grok. The last open-weight model I looked at was [Kimi K3 in #33](/en/blog/33-kimi-k3/) in July. Between September and mid-October, five labs announced large "open-weight" models, and once I lined up the announcements, the same word described quite different states.
 
 This post sorts the five into three groups: models whose weights are actually published, models whose weights are only promised, and one item that was counted as a new model but is not. Then it covers what teams already using a predecessor need to change. This time even teams that only use the APIs have something to fix, because DeepSeek and Xiaomi have retired or are about to retire the previous API models.
 
@@ -174,7 +174,7 @@ for call in msg.tool_calls or []:
                      "content": run_tool(call)})
 ```
 
-Frameworks need more care than hand-written loops. Libraries that convert messages to their own format and back often drop fields they do not recognize. Before switching, build one conversation with at least two chained tool calls and confirm it does not return a 400. I wrote down the same rule for Kimi K3 in [#33](/blog/33-kimi-k3/). Among Chinese open-weight model APIs, this has effectively become a shared convention.
+Frameworks need more care than hand-written loops. Libraries that convert messages to their own format and back often drop fields they do not recognize. Before switching, build one conversation with at least two chained tool calls and confirm it does not return a 400. I wrote down the same rule for Kimi K3 in [#33](/en/blog/33-kimi-k3/). Among Chinese open-weight model APIs, this has effectively become a shared convention.
 
 The two vendors expose thinking controls slightly differently.
 
@@ -203,7 +203,7 @@ By license, deployment, and cost:
 
 ## How to compare them yourself
 
-I did not run these models, so what follows is a proposed procedure. It extends the one in [#75](/blog/75-opus-5-5-gpt-6-sol/) with checks specific to open-weight models.
+I did not run these models, so what follows is a proposed procedure. It extends the one in [#75](/en/blog/75-opus-5-5-gpt-6-sol/) with checks specific to open-weight models.
 
 1. **Pick 20 to 50 representative tasks and define completion criteria.** Record success rate, cost per completed task, time, and human interventions with your current model and settings as a baseline.
 2. **First check whether chained tool calls return a 400.** Catch the `reasoning_content` problem before comparing performance, or failures will look like model quality.

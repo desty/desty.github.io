@@ -1,6 +1,6 @@
 ---
 title: "Switching to GPT-5.6: 2.2x Faster, 27% Cheaper — but Only After Fixing the Harness"
-summary: "For four months, Claude Opus 4.8 was unbeaten on Ploy's production evals. Then GPT-5.6 took the crown: 27% lower cost per completion, 2.2x faster, higher quality — while emitting half the output tokens. On this workload, the new model produced more with less. Roughly a third of the first run's raw failures came not from the model but from a harness bent around Opus; tool schemas, caching, and reasoning replay had to migrate with it for a fair comparison. [#35](/blog/35-harness-engineering/) asked 'is that the model's score, or the harness's?' — this is that question in live production."
+summary: "For four months, Claude Opus 4.8 was unbeaten on Ploy's production evals. Then GPT-5.6 took the crown: 27% lower cost per completion, 2.2x faster, higher quality — while emitting half the output tokens. On this workload, the new model produced more with less. Roughly a third of the first run's raw failures came not from the model but from a harness bent around Opus; tool schemas, caching, and reasoning replay had to migrate with it for a fair comparison. [#35](/en/blog/35-harness-engineering/) asked 'is that the model's score, or the harness's?' — this is that question in live production."
 date: "2026-07-19T18:00:00"
 tags:
   - gpt-5-6
@@ -27,7 +27,7 @@ The signature example is the tool-call budget. Opus tends to call tools sequenti
 
 I think this is the most valuable lesson in the piece. Run one model for months and your prompts, tool schemas, call budgets, and eval criteria all bend, degree by degree, around that model's habits. Nobody intends it; it happens anyway. Drop a new model into that pipeline and score it, and **you're making the challenger play an away game in the incumbent's home stadium.** In Ploy's words: triage the traces before trusting the pass rate.
 
-[#35 argued the harness is the asset that survives model swaps.](/blog/35-harness-engineering/) True — and this case shows the flip side. **Assets have inertia.** The harness accumulated in your repository hardens into the shape of the incumbent, and that inertia masks what the new model can do.
+[#35 argued the harness is the asset that survives model swaps.](/en/blog/35-harness-engineering/) True — and this case shows the flip side. **Assets have inertia.** The harness accumulated in your repository hardens into the shape of the incumbent, and that inertia masks what the new model can do.
 
 ---
 
@@ -35,7 +35,7 @@ I think this is the most valuable lesson in the piece. Run one model for months 
 
 Migrating the harness came down to three jobs. What they share: every fix was structural, not prompt-level.
 
-**1) Tool schemas — when prompting can't fix it, the schema can.** Their file-reading tool had 1 required parameter and 24 optional ones. Opus sent only the 2–3 it needed; GPT-5.6 filled in **all 25, on every one of 6,635 calls** — inventing values when it had none. Those invented offsets meant 52% of file reads came back empty. The prompt instruction "leave optional parameters empty" did nothing. The fix was a schema change: make every optional parameter **required but nullable**, and the model sends explicit nulls instead of inventions. Empty reads went from 52% to 0%, and total tool calls dropped about 30%. It's a live replay of [#29's thesis that tool design is agent quality](/blog/29-mcp-tool-design/).
+**1) Tool schemas — when prompting can't fix it, the schema can.** Their file-reading tool had 1 required parameter and 24 optional ones. Opus sent only the 2–3 it needed; GPT-5.6 filled in **all 25, on every one of 6,635 calls** — inventing values when it had none. Those invented offsets meant 52% of file reads came back empty. The prompt instruction "leave optional parameters empty" did nothing. The fix was a schema change: make every optional parameter **required but nullable**, and the model sends explicit nulls instead of inventions. Empty reads went from 52% to 0%, and total tool calls dropped about 30%. It's a live replay of [#29's thesis that tool design is agent quality](/en/blog/29-mcp-tool-design/).
 
 **2) Caching — never compare costs on a cold cache.** Anthropic's cache tolerates partial prefix matches, so a sloppy layout still hit. OpenAI's requires exact matching and charges a 1.25x write premium. Ported as-is, first calls in new conversations hit the cache 0% of the time. Only after redesigning around workspace-scoped keys and hierarchical breakpoints (tools + static prefix → workspace context → session turns) did they get **83.7% first-call cache hits** and 28% fewer uncached input tokens. Cache strategies differ per vendor — which means **a cost comparison taken before the cache migration can be biased against the challenger.**
 
@@ -57,7 +57,7 @@ The final numbers, after the renovations. The sample is small: 11 completed Opus
 
 The row to stare at isn't cost — it's **output tokens.** GPT-5.6 says half as much as Opus and scores higher. The generated code points the same way: Opus produced a 17,957-character globals.css with 174 CSS variables; GPT-5.6 built the same page with 2,508 characters and 45 variables.
 
-What this workload showed is narrower: **the new model scored higher with fewer output tokens while reducing both completion cost and time.** [The Sol benchmarks in #31 pointed in a similar direction](/blog/31-gpt-5-6-sol-terra-luna/), but whether the result holds elsewhere requires each team's own evaluation.
+What this workload showed is narrower: **the new model scored higher with fewer output tokens while reducing both completion cost and time.** [The Sol benchmarks in #31 pointed in a similar direction](/en/blog/31-gpt-5-6-sol-terra-luna/), but whether the result holds elsewhere requires each team's own evaluation.
 
 It isn't free, though. The three renovations above are the precondition for this table. GPT-5.6 measured on a cold cache with the old schemas is not the model in this table.
 
@@ -75,7 +75,7 @@ The transplantable checklist is four lines.
 
 **4) Account in cost per completion as well as price per token.** The price sheet alone cannot express differences in token use and success rate. "Dollars and minutes per successful task on my workload" is a fairer companion metric.
 
-One prerequisite underneath all four: without [#32's eval pipeline](/blog/32-ai-eval/), there's no comparison to run at all. Ploy can say "nothing beat Opus for four months" only because a production eval met every challenger at the door.
+One prerequisite underneath all four: without [#32's eval pipeline](/en/blog/32-ai-eval/), there's no comparison to run at all. Ploy can say "nothing beat Opus for four months" only because a production eval met every challenger at the door.
 
 ---
 
@@ -85,7 +85,7 @@ Ask why this post took off on HN, and the demand underneath isn't the scoreboard
 
 And as this case shows, lock-in no longer lives in price sheets or API compatibility. **Lock-in lives in harness assumptions.** Tool schemas, cache layouts, call budgets, eval criteria — all quietly bent around the incumbent's habits, accruing into switching costs. Ploy paid that cost down and collected 27% and 2.2x.
 
-[#35 ended by asking "is that the model's score, or the harness's?"](/blog/35-harness-engineering/) This post is that question inverted, in live production: **is that low score the model failing, or the harness holding it back?** Only teams that can answer both turn the pace of model churn into an advantage. For tier selection basics see [#31](/blog/31-gpt-5-6-sol-terra-luna/); for the general harness argument, [#35](/blog/35-harness-engineering/).
+[#35 ended by asking "is that the model's score, or the harness's?"](/en/blog/35-harness-engineering/) This post is that question inverted, in live production: **is that low score the model failing, or the harness holding it back?** Only teams that can answer both turn the pace of model churn into an advantage. For tier selection basics see [#31](/en/blog/31-gpt-5-6-sol-terra-luna/); for the general harness argument, [#35](/en/blog/35-harness-engineering/).
 
 ---
 

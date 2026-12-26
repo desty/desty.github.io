@@ -12,7 +12,7 @@ tags:
 draft: false
 ---
 
-Three months ago, in [post #02](/blog/02-turboquant-kv-cache/), I wrote about **TurboQuant** — Google's quantization method from ICLR 2026 that shrinks an LLM's KV cache from 16 bits to 3 with zero accuracy loss. I ended that post like this: "the real meaning of TurboQuant isn't *fewer resources* — it's that **the same resources now make possible what wasn't before.**"
+Three months ago, in [post #02](/en/blog/02-turboquant-kv-cache/), I wrote about **TurboQuant** — Google's quantization method from ICLR 2026 that shrinks an LLM's KV cache from 16 bits to 3 with zero accuracy loss. I ended that post like this: "the real meaning of TurboQuant isn't *fewer resources* — it's that **the same resources now make possible what wasn't before.**"
 
 That prediction came true somewhere I didn't expect. The same math crossed from *inside* the model (KV cache) to *outside* it (RAG vector search). That's **[TurboVec](https://github.com/RyanCodrai/turbovec)**, which has been quietly racking up GitHub stars this month — 10 million vectors in 4GB, **with no training step**, running locally.
 
@@ -38,7 +38,7 @@ Stars accrue fast not because it's "15% faster than FAISS," but because **"you n
 
 ## I've Seen the Underlying Tech Before — TurboQuant's "Data-Oblivious" Quantization
 
-This is the heart of it, and I covered half of it in [#02](/blog/02-turboquant-kv-cache/). The math I saw there through a KV-cache lens, I now revisit through a vector-search lens.
+This is the heart of it, and I covered half of it in [#02](/en/blog/02-turboquant-kv-cache/). The math I saw there through a KV-cache lens, I now revisit through a vector-search lens.
 
 Ordinary quantization looks at the data to build a codebook (like k-means). TurboQuant goes the opposite way — it **doesn't look at the data at all (data-oblivious).** The procedure:
 
@@ -55,13 +55,13 @@ The lineage:
 
 > QJL (AAAI 2025) → PolarQuant (AISTATS 2026) → **TurboQuant (ICLR 2026 — the KV-cache work from #02)** → **TurboVec (community OSS — repurposed for RAG search)**
 
-For the record, TurboVec itself isn't Google — it's open source a developer built on top of that paper. But that's not a flaw; it's a continuation of [the pattern from #02](/blog/02-turboquant-kv-cache/) — back then, before Google even shipped official code, llama.cpp/MLX/CUDA implementations poured out within 24 hours. **When a paper drops, the community turns it into a product within days.** TurboVec is that pattern happening once more, this time on the RAG side.
+For the record, TurboVec itself isn't Google — it's open source a developer built on top of that paper. But that's not a flaw; it's a continuation of [the pattern from #02](/en/blog/02-turboquant-kv-cache/) — back then, before Google even shipped official code, llama.cpp/MLX/CUDA implementations poured out within 24 hours. **When a paper drops, the community turns it into a product within days.** TurboVec is that pattern happening once more, this time on the RAG side.
 
 ---
 
 ## What Was Good About It — A Kind of Honesty Worth Learning
 
-When I evaluate a tool, I [read the code over the README, the behavior over the diagram](/blog/18-headroom/). This time the opposite surprised me — **the README was more honest than I expected.**
+When I evaluate a tool, I [read the code over the README, the behavior over the diagram](/en/blog/18-headroom/). This time the opposite surprised me — **the README was more honest than I expected.**
 
 Its benchmark tables document **where it loses.** It beats FAISS on OpenAI embeddings (d=1536/3072), but states it trails FAISS by 1.2 points at 2-bit on low-dim GloVe (d=200) — with the reason attached ("the Beta assumption loosens at low dimensions"). It notes some x86 2-bit configs run 2–4% slower than FAISS, and that the comparison is against "a strong FAISS baseline," a setup **less favorable to itself.**
 
@@ -80,7 +80,7 @@ Once 10 million vectors fit in a laptop's 4GB and the training step is gone, the
 
 - **Part of managed vector-DB demand drains to local.** The value of doing training, tuning, and scaling for you weakens. The zone where "vector search is just one library call" gets wider.
 - **On-prem and privacy-sensitive domains open up.** Since data never has to leave the device, RAG adoption gets easier in heavily regulated areas (finance, healthcare, public sector — and the high-risk domain I worked through in my [ISMS-P case](/projects/)).
-- **Embedding compression becomes a "standard layer."** Just as [Headroom (#18)](/blog/18-headroom/) made context compression a default layer in front of the model, vector compression will become an obvious slot in the RAG pipeline.
+- **Embedding compression becomes a "standard layer."** Just as [Headroom (#18)](/en/blog/18-headroom/) made context compression a default layer in front of the model, vector compression will become an obvious slot in the RAG pipeline.
 
 And the bigger picture — **where does the data-oblivious property leak to next?** It went from KV cache (#02) to vector search (#20). Image and multimodal embeddings, item vectors in recommender systems, on-device search… math not bound to data keeps crossing domains.
 
@@ -105,7 +105,7 @@ I set out to check whether "10 million vectors in 4GB" was real. It was. But aft
 
 The math that shrank the KV cache three months ago was **reborn as a tool that fits an entire RAG on a laptop** — because of a single property: it doesn't depend on the data. Compression for the inside of the model and compression for the outside started sharing the same math, and the thing connecting them wasn't a big lab but a community that moves in days.
 
-The prediction I made [at the end of #02](/blog/02-turboquant-kv-cache/) — "the same resources making the impossible possible" — held. This time I'll add one line: **good math isn't used once and done. If the property is good, it finds its next home on its own.** Spotting that early is why I keep cracking these tools open.
+The prediction I made [at the end of #02](/en/blog/02-turboquant-kv-cache/) — "the same resources making the impossible possible" — held. This time I'll add one line: **good math isn't used once and done. If the property is good, it finds its next home on its own.** Spotting that early is why I keep cracking these tools open.
 
 ---
 
@@ -113,4 +113,4 @@ The prediction I made [at the end of #02](/blog/02-turboquant-kv-cache/) — "th
 
 - [TurboVec (RyanCodrai/turbovec)](https://github.com/RyanCodrai/turbovec) — TurboQuant-based Rust vector index (Python bindings, MIT)
 - [TurboQuant — Google Research blog](https://research.google/blog/turboquant-redefining-ai-efficiency-with-extreme-compression/) · [Paper (arXiv)](https://arxiv.org/abs/2504.19874)
-- Related: [TurboQuant — 3-bit KV cache compression (post #02)](/blog/02-turboquant-kv-cache/) · [Cracking open Headroom from a Netflix engineer](/blog/18-headroom/) · [Search Is No Longer for Humans](/blog/19-search-for-agents/)
+- Related: [TurboQuant — 3-bit KV cache compression (post #02)](/en/blog/02-turboquant-kv-cache/) · [Cracking open Headroom from a Netflix engineer](/en/blog/18-headroom/) · [Search Is No Longer for Humans](/en/blog/19-search-for-agents/)

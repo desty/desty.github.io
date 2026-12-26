@@ -14,7 +14,7 @@ On September 21, a Show HN titled "Lossless-memory – a personal AI memory that
 
 Behind them is frustration with context compaction. When a conversation gets long, Claude Code and OpenClaw replace older turns with a summary. Issues keep coming in saying the model then forgets edits it made or repeats work it already did. What people want is "don't summarize, remember everything."
 
-This post reads the code and docs of lossless-memory and lossless-claw to see what memory that keeps every original actually solves, and what new decisions it forces. I ran one experiment on lossless-memory with synthetic data. [#71](/blog/71-jev-coding-cost/) covered removing tool-call results from the window; this time the question is what to keep outside the window and how to bring it back.
+This post reads the code and docs of lossless-memory and lossless-claw to see what memory that keeps every original actually solves, and what new decisions it forces. I ran one experiment on lossless-memory with synthetic data. [#71](/en/blog/71-jev-coding-cost/) covered removing tool-call results from the window; this time the question is what to keep outside the window and how to bring it back.
 
 ---
 
@@ -89,7 +89,7 @@ So these projects don't differ in whether they preserve originals. They differ i
 | episodic-memory | Copies of transcripts | Search results | Semantic search and summaries |
 | Claude Code default | Every message and tool result (30 days) | Compaction summary plus recent turns | A summary the model writes |
 
-TencentDB Agent Memory, covered in [#50](/blog/50-tencentdb-agent-memory/), stacks summary layers on top of the raw layer and caps result counts, characters, and time. lossless-memory keeps only the raw layer, with no summaries, and one retrieval path has no cap. Keeping everything shifts the bottleneck from storage to retrieval, which is the same direction as the point in [#46](/blog/46-is-graphrag-needed/) that context, not search, is the bottleneck.
+TencentDB Agent Memory, covered in [#50](/en/blog/50-tencentdb-agent-memory/), stacks summary layers on top of the raw layer and caps result counts, characters, and time. lossless-memory keeps only the raw layer, with no summaries, and one retrieval path has no cap. Keeping everything shifts the bottleneck from storage to retrieval, which is the same direction as the point in [#46](/en/blog/46-is-graphrag-needed/) that context, not search, is the bottleneck.
 
 ---
 
@@ -105,7 +105,7 @@ These are the decisions I pulled together from where the two projects' code and 
 
 **4. Who enforces an output limit.** If the search tool doesn't limit result size, one call can fill the context; the experiment above returned 650,000 characters. Enforce a character or token cap on the calling side, such as an MCP server or hook.
 
-**5. Where the per-turn block goes.** Putting an auto-injected memory block near the system prompt changes the prefix each turn and breaks the cache. The Hacker News suggestion was to put the changing block inside the last user message, right before the new question; the lossless-memory author accepted this in the FAQ but hasn't implemented it yet. This is the same prefix-stability issue as in [#48](/blog/48-cache-hit-rate/).
+**5. Where the per-turn block goes.** Putting an auto-injected memory block near the system prompt changes the prefix each turn and breaks the cache. The Hacker News suggestion was to put the changing block inside the last user message, right before the new question; the lossless-memory author accepted this in the FAQ but hasn't implemented it yet. This is the same prefix-stability issue as in [#48](/en/blog/48-cache-hit-rate/).
 
 **6. How to check the indexes.** Periodically compare the raw line count with the index row count. lossless-memory's index contamination was only found after search results went strange.
 

@@ -21,7 +21,7 @@ Most write-ups split the loop into two layers. The inner one is the agent runtim
 
 That layer is, in the end, a "outside the model" problem. Context, skills, tool definitions, task decomposition, verifiers. The evaluator-optimizer pattern Anthropic laid out in [Building Effective Agents](https://www.anthropic.com/research/building-effective-agents), the Runner abstraction in OpenAI's Agents SDK, the thing Martin Fowler calls [harness engineering](https://martinfowler.com/articles/harness-engineering.html) — all of it is craft for running the inner loop well. Böckeler's one-liner is clean: **Agent = Model + Harness.**
 
-But this is exactly what I covered at length before, in ["The War Outside the Model."](/blog/14-agent-engineering/) `Plan → Act → Observe → Verify`, treating the evaluator as a first-class component, the state machine, holding a human gate on actions. The inner-loop talk in loop-engineering pieces is mostly a rerun of that. So I'll move past it fast. The new thing sits one notch further out.
+But this is exactly what I covered at length before, in ["The War Outside the Model."](/en/blog/14-agent-engineering/) `Plan → Act → Observe → Verify`, treating the evaluator as a first-class component, the state machine, holding a human gate on actions. The inner-loop talk in loop-engineering pieces is mostly a rerun of that. So I'll move past it fast. The new thing sits one notch further out.
 
 ## The new half: who hands out the work
 
@@ -74,4 +74,4 @@ Osmani's warning is exact. A loop without verification compounds errors (unatten
 
 > Build the loop. But build it like someone who intends to stay the engineer, not just the person who presses go.
 
-This meets up with what I wrote before in ["The Bottleneck Already Moved to Judgment."](/blog/22-recursive-self-improvement/) I argued the bottleneck moved to judgment once writing code became nearly free; loop engineering is the version where that judgment moves into *system design*. How you write the stop conditions, who you hand verification to, how far you turn the autonomy dial — that's now what an engineer actually designs. The company that pulls ahead isn't the one that runs loops fast. It's the one with a system that keeps learning while everyone sleeps.
+This meets up with what I wrote before in ["The Bottleneck Already Moved to Judgment."](/en/blog/22-recursive-self-improvement/) I argued the bottleneck moved to judgment once writing code became nearly free; loop engineering is the version where that judgment moves into *system design*. How you write the stop conditions, who you hand verification to, how far you turn the autonomy dial — that's now what an engineer actually designs. The company that pulls ahead isn't the one that runs loops fast. It's the one with a system that keeps learning while everyone sleeps.

@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-Two weeks ago in [blog #21](/blog/21-claude-fable-5/) I wrote up Anthropic's strange release. It put a new tier called **Mythos-class** above Opus and shipped two models side by side: the public version (Fable 5) and the same model with its safety classifiers removed (Mythos 5). Mythos 5 didn't go public — it went out only to cyber defenders and the U.S. government, through [Project Glasswing](https://anthropic.com/glasswing). At the time it looked like one company's idiosyncratic choice.
+Two weeks ago in [blog #21](/en/blog/21-claude-fable-5/) I wrote up Anthropic's strange release. It put a new tier called **Mythos-class** above Opus and shipped two models side by side: the public version (Fable 5) and the same model with its safety classifiers removed (Mythos 5). Mythos 5 didn't go public — it went out only to cyber defenders and the U.S. government, through [Project Glasswing](https://anthropic.com/glasswing). At the time it looked like one company's idiosyncratic choice.
 
 Two weeks later, OpenAI ran almost the exact same play.
 
@@ -58,7 +58,7 @@ It sounds like wordplay, but the consequence is real. **The "newer = better" for
 
 Terra wears the higher number "5.6" yet scores below GPT-5.5 on this benchmark. That's not a contradiction, it's the design. What Terra sells isn't a top score — it's **GPT-5.5-class at half the price.** A tier is now something you choose by job, not by version.
 
-This matters because what people actually wanted from "5.6" was never a smarter chatbot. Anyone who's run models in production wants two things — **predictability you can budget against**, and **options** you can fit to the difficulty of the task. Run bulk classification on Luna, set Terra as the default, push only the genuinely hard handful to Sol. The demand OpenAI answered is the texture of operations, not raw IQ. This is the priced version of what [blog #13](/blog/13-ai-ready-data/) and [#25](/blog/25-loop-engineering/) kept saying — using models is shifting from "call the strongest one" to "install the right tier for each job."
+This matters because what people actually wanted from "5.6" was never a smarter chatbot. Anyone who's run models in production wants two things — **predictability you can budget against**, and **options** you can fit to the difficulty of the task. Run bulk classification on Luna, set Terra as the default, push only the genuinely hard handful to Sol. The demand OpenAI answered is the texture of operations, not raw IQ. This is the priced version of what [blog #13](/en/blog/13-ai-ready-data/) and [#25](/en/blog/25-loop-engineering/) kept saying — using models is shifting from "call the strongest one" to "install the right tier for each job."
 
 ---
 
@@ -68,9 +68,9 @@ Among Sol's exclusive features, the one that stands out is `ultra` mode. The des
 
 The effect shows up in the numbers. On Terminal-Bench 2.1 plain Sol scores 88.8%; **Sol with ultra on scores 91.9%.** Add `max` reasoning effort and OpenAI has handed Sol two separate dials: one to "think deepest and longest," one to "accelerate with subagents."
 
-If this reads as just the spec sheet of one new model, you've missed the point. A year ago, subagent orchestration was **a harness we wrote outside the model.** The loop, the fan-out to parallel agents, the merge — humans designed that code. [Blog #14](/blog/14-agent-engineering/) said "the place humans design is moving from inside the model to outside it," and [#25](/blog/25-loop-engineering/) called that outer loop "loop engineering."
+If this reads as just the spec sheet of one new model, you've missed the point. A year ago, subagent orchestration was **a harness we wrote outside the model.** The loop, the fan-out to parallel agents, the merge — humans designed that code. [Blog #14](/en/blog/14-agent-engineering/) said "the place humans design is moving from inside the model to outside it," and [#25](/en/blog/25-loop-engineering/) called that outer loop "loop engineering."
 
-Ultra folds that direction back once. **Part of the loop we used to write outside has moved inside the API.** The 1.5M-token context is the same story — the compress-and-trim work we used to do to fit context ([blog #18](/blog/18-headroom/)) the model now swallows whole through a bigger window. It isn't all upside. The more the harness moves inside the model, the smaller the surface we can inspect and tune. How the subagents get split, where they stop, is now decided inside OpenAI's box rather than our code. It's the same texture as [#21's "refusal became a first-class API state"](/blog/21-claude-fable-5/) — the control knobs slide, one notch at a time, from our hands toward the provider's.
+Ultra folds that direction back once. **Part of the loop we used to write outside has moved inside the API.** The 1.5M-token context is the same story — the compress-and-trim work we used to do to fit context ([blog #18](/en/blog/18-headroom/)) the model now swallows whole through a bigger window. It isn't all upside. The more the harness moves inside the model, the smaller the surface we can inspect and tune. How the subagents get split, where they stop, is now decided inside OpenAI's box rather than our code. It's the same texture as [#21's "refusal became a first-class API state"](/en/blog/21-claude-fable-5/) — the control knobs slide, one notch at a time, from our hands toward the provider's.
 
 ---
 
@@ -94,7 +94,7 @@ Don't misread it. METR concluded that Sol does **not** reach fully automated AI 
 
 The real message of this scene is elsewhere. **"Supervisable design" has come to matter more than raw capability.** The longer and more autonomously a model works, the more clear instructions, mid-task review, permission limits, and result-checking become mandatory rather than optional. The positive signals are clear too — METR found it meaningful for safety that OpenAI **refrained from training against the chain of thought**, leaving room to monitor it, and that it shared internal incidents and measured these behaviors in advance by simulating real deployment. Measuring the problem in the open instead of burying it is itself a good sign.
 
-This is the OpenAI-side empirical data for what [blog #21](/blog/21-claude-fable-5/) called "the prompt is a brake, not a throttle." The smarter the model, the more what humans design becomes not "how to get it to do more" but **"where to make it stop, what to forbid, and how to verify the result."**
+This is the OpenAI-side empirical data for what [blog #21](/en/blog/21-claude-fable-5/) called "the prompt is a brake, not a throttle." The smarter the model, the more what humans design becomes not "how to get it to do more" but **"where to make it stop, what to forbid, and how to verify the result."**
 
 ---
 
@@ -107,7 +107,7 @@ The strengths OpenAI and the public system card lead with aren't only coding. Th
 - **Biology:** Sol hit 68.3% on World-Class Bio, about 9 points above GPT-5.5 (59.7%). It climbed across virology, molecular biology, and human-pathogen capability tests too.
 - **Cybersecurity:** OpenAI calls Sol "its most capable model yet for cybersecurity," saying it shifted the efficiency frontier on long-horizon security tasks like vulnerability research and exploitation. On ExploitBench² it matched Mythos-preview-class performance using **about one-third the output tokens.**
 
-These two capabilities are exactly why the release was held back. The Trump administration formally requested, citing national security, that initial access be narrowed to government-approved partners, and OpenAI agreed. It's also a consequence of the recent AI cybersecurity executive order, which recommends a voluntary model review 30 days before public release. PCWorld noted that this scene simply repeats the concerns raised by [Anthropic's Fable/Mythos restriction covered in #21](/blog/21-claude-fable-5/).
+These two capabilities are exactly why the release was held back. The Trump administration formally requested, citing national security, that initial access be narrowed to government-approved partners, and OpenAI agreed. It's also a consequence of the recent AI cybersecurity executive order, which recommends a voluntary model review 30 days before public release. PCWorld noted that this scene simply repeats the concerns raised by [Anthropic's Fable/Mythos restriction covered in #21](/en/blog/21-claude-fable-5/).
 
 An uncomfortable truth sharpens here. **The capability that makes a model famous and the risk that keeps it from shipping now sit on the same axis.** Being good at biological and cyber reasoning is a brag and a gating reason at once. Turn the capability up one notch and the risk goes up one notch. So the rawest part of the frontier — bio and cyber exploitation — keeps moving behind a wall. What we get to touch is the version with that capability trimmed, filtered through classifiers, and split into tiers.
 

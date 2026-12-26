@@ -14,7 +14,7 @@ Most of the open source PRs I opened years ago are Korean translations: the nuxt
 
 From April 18 to October 16 this year I opened 18 PRs across 10 repositories with Claude Code. Three were merged, in comet-ml/opik, penpot, and deepset-ai/haystack. Five are waiting for review, and ten were closed. The code ranged from a Python evaluation metric and SCSS layout to a log compressor written in Rust and middleware in the Vite dev server, none of which I would have touched on my own.
 
-This post is a record of those six months. It covers how the three merged PRs got through review, what the ten closed PRs taught me about repository rules, and an order of steps you can follow if you want to make a first contribution with an agent. The sources are my public PRs and review threads on GitHub and each repository's contribution docs. [#81](/blog/81-pstack-merge-without-review/) looked at a maintainer who merges without pre-merge review; this one is the view from the outside contributor who gets reviewed.
+This post is a record of those six months. It covers how the three merged PRs got through review, what the ten closed PRs taught me about repository rules, and an order of steps you can follow if you want to make a first contribution with an agent. The sources are my public PRs and review threads on GitHub and each repository's contribution docs. [#81](/en/blog/81-pstack-merge-without-review/) looked at a maintainer who merges without pre-merge review; this one is the view from the outside contributor who gets reviewed.
 
 ## What got easier
 

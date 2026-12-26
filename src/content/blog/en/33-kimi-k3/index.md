@@ -1,6 +1,6 @@
 ---
 title: "'A Chinese Open Model Beat Everyone' — Kimi K3, I Rolled the Tape to Check"
-summary: "On July 16 Moonshot shipped the 2.8-trillion-parameter Kimi K3, and the headline that an open model beat Fable 5 and GPT-5.6 Sol swallowed the week. In the last two posts ([#21](/blog/21-claude-fable-5/), [#31](/blog/31-gpt-5-6-sol-terra-luna/)) U.S. labs locked their strongest tier behind government gates; China did the opposite and routed around the wall by open-sourcing the biggest one. But is 'beat everyone' true? Rolling the tape on only the comparable numbers, it's half true, half marketing — 3rd–4th on overall intelligence depending on how you count, but genuinely #1 on three axes. Here's what's real and what's spin, split by data."
+summary: "On July 16 Moonshot shipped the 2.8-trillion-parameter Kimi K3, and the headline that an open model beat Fable 5 and GPT-5.6 Sol swallowed the week. In the last two posts ([#21](/en/blog/21-claude-fable-5/), [#31](/en/blog/31-gpt-5-6-sol-terra-luna/)) U.S. labs locked their strongest tier behind government gates; China did the opposite and routed around the wall by open-sourcing the biggest one. But is 'beat everyone' true? Rolling the tape on only the comparable numbers, it's half true, half marketing — 3rd–4th on overall intelligence depending on how you count, but genuinely #1 on three axes. Here's what's real and what's spin, split by data."
 date: "2026-07-18T10:00:00"
 tags:
   - kimi-k3
@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-The last two posts told the same story. In [blog #21](/blog/21-claude-fable-5/), Anthropic put a Mythos-class tier above Opus and locked the strongest model behind the government and a few partners. In [blog #31](/blog/31-gpt-5-6-sol-terra-luna/), OpenAI released GPT-5.6 Sol only to government-approved partners two weeks later. The conclusion: **the frontier is splitting into what you can buy and what's locked away.**
+The last two posts told the same story. In [blog #21](/en/blog/21-claude-fable-5/), Anthropic put a Mythos-class tier above Opus and locked the strongest model behind the government and a few partners. In [blog #31](/en/blog/31-gpt-5-6-sol-terra-luna/), OpenAI released GPT-5.6 Sol only to government-approved partners two weeks later. The conclusion: **the frontier is splitting into what you can buy and what's locked away.**
 
 On July 16, China's [Moonshot](https://www.moonshot.ai/) moved the opposite way. [**Kimi K3**](https://kimik3.xyz/) — at 2.8 trillion parameters, the largest open-weight model to date, with full weights promised for July 27. While the U.S. builds a wall, China routed around it by letting you download the biggest one.
 
@@ -59,7 +59,7 @@ Here the other half of the headline comes alive. K3 didn't beat "everyone," but 
 
 **(1) Among models you can download, it's the runaway #1.**
 
-Being 3rd–4th overall flips to: **the strongest model whose weights you can hold.** The three seats above it (Fable 5, Sol, Gemini) are all closed APIs, and the top ones (Mythos 5, Sol) are [locked behind government gates](/blog/31-gpt-5-6-sol-terra-luna/). For a country, company, or lab that can't get Sol, K3 isn't a runner-up — it's effectively the ceiling of what's in reach. The open-weight floor rose to just under the frontier, which is the real reason for the DeepSeek-style market reaction.
+Being 3rd–4th overall flips to: **the strongest model whose weights you can hold.** The three seats above it (Fable 5, Sol, Gemini) are all closed APIs, and the top ones (Mythos 5, Sol) are [locked behind government gates](/en/blog/31-gpt-5-6-sol-terra-luna/). For a country, company, or lab that can't get Sol, K3 isn't a runner-up — it's effectively the ceiling of what's in reach. The open-weight floor rose to just under the frontier, which is the real reason for the DeepSeek-style market reaction.
 
 **(2) #1 on blind preference for front-end code — beating the closed leaders.**
 
@@ -97,18 +97,18 @@ For balance, the other side. K3 has weaknesses the headline hides.
 
 The thing Moonshot showcased hardest wasn't a ranking. It was one case study. They gave K3 a real kernel from their own training infrastructure (FLA Triton, production scale: 96 layers, 8192-dim) with one task: "**make it faster without changing the numerical results.**" K3 ran for 15 hours without human intervention, designed a new two-phase algorithm plus kernel fusion, and cut forward+backward from 283.6ms to 114.4ms — roughly 2.5x. Fable 5, given the same task, reached similar final performance, but K3 reportedly improved faster per iteration.
 
-Why this matters: that kernel isn't a demo problem — it's Moonshot's actual training code. A model that speeds up its own training infrastructure makes the next model cheaper and faster to train, and that model improves the infrastructure again — the opening of the [recursive self-improvement loop from #22](/blog/22-recursive-self-improvement/), put front and center by a commercial lab. All of it is self-reported by Moonshot, with no independent verification. Still, this is the first frontier-tier launch whose headline exhibit is "how fast it improves itself" rather than "how smart it is" — which may outlast the leaderboard talk.
+Why this matters: that kernel isn't a demo problem — it's Moonshot's actual training code. A model that speeds up its own training infrastructure makes the next model cheaper and faster to train, and that model improves the infrastructure again — the opening of the [recursive self-improvement loop from #22](/en/blog/22-recursive-self-improvement/), put front and center by a commercial lab. All of it is self-reported by Moonshot, with no independent verification. Still, this is the first frontier-tier launch whose headline exhibit is "how fast it improves itself" rather than "how smart it is" — which may outlast the leaderboard talk.
 
 ---
 
 ## In practice: what should you actually use?
 
-The takeaway across the three checks: this isn't the era of finding "the one strongest model," it's the era of **attaching whichever model won for that job** (an extension of [#27](/blog/27-domain-specific-models/)). Concretely:
+The takeaway across the three checks: this isn't the era of finding "the one strongest model," it's the era of **attaching whichever model won for that job** (an extension of [#27](/en/blog/27-domain-specific-models/)). Concretely:
 
 - **Front-end/UI coding, high-volume value work → K3.** #1 blind preference plus cheapest-per-task lands exactly here. But validate over the API first (pre-weights), measure whether it really wins on your workload, then talk self-hosting.
 - **Hard multi-step reasoning, long autonomous agents → still Fable 5 (or Sol).** The GDPval Elo gap (1,760 vs 1,668) is where you feel it.
 - **Factual-critical work → watch K3's hallucination rate (51%).** Always wrap fact compilation and citation in a verification step.
-- **Migration, three rules:** (1) don't drop the reasoning history (`reasoning_content`) across multi-turn; (2) don't switch models mid-conversation (it breaks the state contract); (3) you can't turn thinking off, so [brake](/blog/31-gpt-5-6-sol-terra-luna/) with output caps and task scope. Shape tool calls to what K3 expects, per [MCP tool design](/blog/29-mcp-tool-design/).
+- **Migration, three rules:** (1) don't drop the reasoning history (`reasoning_content`) across multi-turn; (2) don't switch models mid-conversation (it breaks the state contract); (3) you can't turn thinking off, so [brake](/en/blog/31-gpt-5-6-sol-terra-luna/) with output caps and task scope. Shape tool calls to what K3 expects, per [MCP tool design](/en/blog/29-mcp-tool-design/).
 
 ---
 

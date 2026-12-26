@@ -43,7 +43,7 @@ The core of this arc is that **the price of execution converges to zero**. Turni
 
 In other words, **the bottleneck moved from writing code to judgment.** The report names two new bottlenecks — humans not being able to review the flood of code, and the judgment of which research to do next. When execution is free, the scarce thing becomes "knowing what's right."
 
-This is the same spot I wrote about last time. In [blog #21](/blog/21-claude-fable-5/), on Fable 5, I argued the prompt's job had flipped from throttle to brake — and that very shift, seen inside one model, is happening at the scale of the whole industry. The human's place isn't pushing; it's **choosing, stopping, and verifying.**
+This is the same spot I wrote about last time. In [blog #21](/en/blog/21-claude-fable-5/), on Fable 5, I argued the prompt's job had flipped from throttle to brake — and that very shift, seen inside one model, is happening at the scale of the whole industry. The human's place isn't pushing; it's **choosing, stopping, and verifying.**
 
 ---
 
@@ -67,7 +67,7 @@ Anthropic's prescription is strong. A unilateral pause by one lab only changes w
 
 Because the piece ends in policy recommendations and grand framing, it can feel distant to an individual or a team. But strip away the comfort and one thing is practically clear.
 
-**The capability to grow now is judgment, not execution.** The ability to write code fast and in volume is becoming common and cheap. What grows scarce is the eye for choosing what to solve, the eye for reviewing the flood of output and catching what's wrong, the eye for seeing the big picture and setting direction. This continues the thread from [blog #11 on "cognitive debt"](/blog/11-cognitive-debt-and-agentic-coding/) and [#14 on agent engineering](/blog/14-agent-engineering/) — the locus of human design moving from inside the code to the contracts and judgment outside it.
+**The capability to grow now is judgment, not execution.** The ability to write code fast and in volume is becoming common and cheap. What grows scarce is the eye for choosing what to solve, the eye for reviewing the flood of output and catching what's wrong, the eye for seeing the big picture and setting direction. This continues the thread from [blog #11 on "cognitive debt"](/en/blog/11-cognitive-debt-and-agentic-coding/) and [#14 on agent engineering](/en/blog/14-agent-engineering/) — the locus of human design moving from inside the code to the contracts and judgment outside it.
 
 One thing, though, deserves to be left honest: that "judgment" isn't a permanent shelter either — and this time it's the company that builds the models saying so with its own data. So this isn't a reassuring piece. It's one that deliberately puts even the last square of comfort up on the curve.
 

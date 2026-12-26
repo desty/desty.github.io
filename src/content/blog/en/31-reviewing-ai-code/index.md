@@ -29,11 +29,11 @@ The key is changing the order. AI code almost always passes on style, so don't l
 
 Read top-down — did it build the thing that was asked (intent), did it break an existing contract (API), is input validation and auth handled (security), are edge cases and failure paths covered (behavior). Doubt the tests' authenticity separately, and leave readability and style for last, lightly. Smoothness is not evidence of correctness.
 
-And as generation speeds up, you have to spend proportionally more time verifying to stay in balance. Write 10× faster but skim at the same speed, and the gap accrues as debt — the very debt I flagged in ["Cognitive Debt"](/blog/11-cognitive-debt-and-agentic-coding/).
+And as generation speeds up, you have to spend proportionally more time verifying to stay in balance. Write 10× faster but skim at the same speed, and the gap accrues as debt — the very debt I flagged in ["Cognitive Debt"](/en/blog/11-cognitive-debt-and-agentic-coding/).
 
 ## Review is the outer loop's verification gate
 
-Zoom out one level and it gets clear. In ["Loop Engineering"](/blog/25-loop-engineering/) I argued the genuinely new thing isn't the inner loop (generation) but the outer loop — what you assign, verify, and re-submit. Code review is **the most important verification gate** in that outer loop.
+Zoom out one level and it gets clear. In ["Loop Engineering"](/en/blog/25-loop-engineering/) I argued the genuinely new thing isn't the inner loop (generation) but the outer loop — what you assign, verify, and re-submit. Code review is **the most important verification gate** in that outer loop.
 
 The more you automate generation, the more the quality of this gate sets the ceiling on system quality. A flimsy gate turns fast generation into fast accident production. That's why baking the review criteria into your team's PR template matters — the blind spots stay consistent even as reviewers change.
 

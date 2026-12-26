@@ -1,6 +1,6 @@
 ---
 title: "Same Model, 30th to 5th — The 'War Outside the Model' Finally Has a Name: Harness Engineering"
-summary: "LangChain climbed from around 30th to 5th on Terminal Bench 2.0 without touching the model once. Everything they fixed lived outside it — self-verification loops in the prompt, better tools, middleware that catches failure patterns. In 2026, major engineering teams and design writers rapidly mainstreamed a name for this 'everything but the model': harness engineering. It's the main event for what [#14](/blog/14-agent-engineering/) called 'the war outside the model' and [#25](/blog/25-loop-engineering/) only name-dropped. The Guides×Sensors control-system frame, Apiiro's published observations (syntax errors −76%, privilege-escalation paths +322%), and why a harness, unlike a model, is an asset that stays."
+summary: "LangChain climbed from around 30th to 5th on Terminal Bench 2.0 without touching the model once. Everything they fixed lived outside it — self-verification loops in the prompt, better tools, middleware that catches failure patterns. In 2026, major engineering teams and design writers rapidly mainstreamed a name for this 'everything but the model': harness engineering. It's the main event for what [#14](/en/blog/14-agent-engineering/) called 'the war outside the model' and [#25](/en/blog/25-loop-engineering/) only name-dropped. The Guides×Sensors control-system frame, Apiiro's published observations (syntax errors −76%, privilege-escalation paths +322%), and why a harness, unlike a model, is an asset that stays."
 date: "2026-07-19T16:00:00"
 tags:
   - harness-engineering
@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-I ended [blog #14](/blog/14-agent-engineering/) with this question: **"Are you still picking models, or are you designing a system?"** Back then the post had to gesture at that "system" with component lists and layer diagrams. Now the industry widely uses a name for it: **harness engineering.** The term [#25](/blog/25-loop-engineering/) only name-dropped was made concrete by [OpenAI's field report in February](https://openai.com/index/harness-engineering/) and [Birgitta Böckeler's design frame in April](https://martinfowler.com/articles/harness-engineering.html).
+I ended [blog #14](/en/blog/14-agent-engineering/) with this question: **"Are you still picking models, or are you designing a system?"** Back then the post had to gesture at that "system" with component lists and layer diagrams. Now the industry widely uses a name for it: **harness engineering.** The term [#25](/en/blog/25-loop-engineering/) only name-dropped was made concrete by [OpenAI's field report in February](https://openai.com/index/harness-engineering/) and [Birgitta Böckeler's design frame in April](https://martinfowler.com/articles/harness-engineering.html).
 
 You might ask why one term going mainstream matters. Behind this one there's a benchmark incident. Let's start there.
 
@@ -25,7 +25,7 @@ In March, the LangChain team took their coding agent (deepagents-cli) [from arou
 - They reworked **tools and context injection** so the agent could understand its own environment
 - They added **middleware hooks** that detect failure patterns like doom loops — repeating the same failing action
 
-The method isn't flashy either. Collect traces at scale, find the failure modes, fix the harness, run again. It's [#32's "you can't improve what you can't measure"](/blog/32-ai-eval/) applied to the harness itself.
+The method isn't flashy either. Collect traces at scale, find the failure modes, fix the harness, run again. It's [#32's "you can't improve what you can't measure"](/en/blog/32-ai-eval/) applied to the harness itself.
 
 There's a second piece of evidence pointing the same way. [Faros ran 211 real engineering tasks](https://www.faros.ai/blog/harness-engineering) and found that with a properly optimized harness, open models like GLM-5.2 and Kimi K2.6 went toe-to-toe with frontier models.
 
@@ -45,7 +45,7 @@ Put this on a timeline and the last four years compress into one story:
 | 2024–25 | Context engineering | Information — what to show |
 | 2026– | Harness engineering | Environment & control — where and how it works |
 
-[Context engineering, covered in #30](/blog/30-context-engineering/), was the second phase. The harness doesn't replace it; it contains it — if context is "what to feed in," the harness is the entire plumbing and valves that context flows through.
+[Context engineering, covered in #30](/en/blog/30-context-engineering/), was the second phase. The harness doesn't replace it; it contains it — if context is "what to feed in," the harness is the entire plumbing and valves that context flows through.
 
 One thing worth flagging early: harness engineering is not a new discipline. Look at the list again — linters, tests, CI, code review, observability. **All of it is what software engineering has used for thirty years.** What's new isn't the tooling but the consumer. The primary user of these devices changed from humans to agents, and that changed the spec. A lint error for a human can just say "fix this." A lint error for an agent *is* the prompt.
 
@@ -55,7 +55,7 @@ One thing worth flagging early: harness engineering is not a new discipline. Loo
 
 The real contribution of Böckeler's piece isn't the term; it's the frame. Treat the harness not as a parts list but as a **control system.** There are only two kinds of parts.
 
-**Guides (feedforward)** — things that steer the agent *before* it goes wrong. Rule files like AGENTS.md and CLAUDE.md, skill documents, bootstrap scripts, architecture definitions. Most of [#30's context design](/blog/30-context-engineering/) lives here.
+**Guides (feedforward)** — things that steer the agent *before* it goes wrong. Rule files like AGENTS.md and CLAUDE.md, skill documents, bootstrap scripts, architecture definitions. Most of [#30's context design](/en/blog/30-context-engineering/) lives here.
 
 **Sensors (feedback)** — things that *observe* results and drive self-correction. And here there's a distinction that matters:
 
@@ -83,7 +83,7 @@ But the composition matters more than the total:
 | Privilege-escalation paths | **+322%** |
 | Architectural design flaws | **+153%** |
 
-AI code actually produces *fewer* of the defects that compilers and linters catch. What grew is precisely the other side — **defects of meaning and structure, the kind computational sensors are in principle blind to.** [#31 argued that AI code is plausible but subtly wrong](/blog/31-reviewing-ai-code/); this is that sentence in statistical form.
+AI code actually produces *fewer* of the defects that compilers and linters catch. What grew is precisely the other side — **defects of meaning and structure, the kind computational sensors are in principle blind to.** [#31 argued that AI code is plausible but subtly wrong](/en/blog/31-reviewing-ai-code/); this is that sentence in statistical form.
 
 The implication for harness design follows immediately. Computational sensors alone no longer cut it — the growing defect classes pass right through that net. But running inferential sensors on every commit is slow and expensive. So the central problem of harness design becomes: **filter as far left as possible with cheap computational sensors, and spend expensive inferential sensors only on what the computational ones can't see.** Böckeler says the same thing — a good harness doesn't remove human involvement; it redirects human judgment to where it matters most.
 
@@ -99,7 +99,7 @@ The implication for harness design follows immediately. Computational sensors al
 
 **3) Promote them to CI gates.** No pass, no merge. From that moment the rule stops being advice and becomes enforcement, and the agent runs its own self-correction loop against it.
 
-**4) Measure before and after.** Review time and defect escape rate. Without measurement, your harness too becomes what [#32 called](/blog/32-ai-eval/) improvement by luck.
+**4) Measure before and after.** Review time and defect escape rate. Without measurement, your harness too becomes what [#32 called](/en/blog/32-ai-eval/) improvement by luck.
 
 And one fact runs through all of it. Prompts vanish when the conversation ends, and models keep changing. But lint rules, structural tests, AGENTS.md, CI gates — **they live in the repository.** Read the LangChain result the other way and at least some of the improvement accumulated in the operating system around the model, rather than in that specific model. Models are rented; the harness is owned.
 
@@ -109,9 +109,9 @@ And one fact runs through all of it. Prompts vanish when the conversation ends, 
 
 Look at the demand behind this term and the picture sharpens. [Per Faros, about 75% of engineers already use AI tools](https://www.faros.ai/blog/harness-engineering), yet measurable org-level gains are thin — and in DORA's survey, 30% of developers say they have little or no trust in AI-generated code. Adoption is done; results and trust didn't follow. In that gap, what organizations wanted wasn't a smarter model. **It was a more predictable system.** A model upgrade is something you wait for; a harness is something you design — and engineering organizations have always been better at designing than waiting.
 
-Through this lens, the recent posts on this blog turn out to be pieces of one picture. [#30 (context)](/blog/30-context-engineering/) was guide design, [#31 (reviewing AI code)](/blog/31-reviewing-ai-code/) was an inferential sensor, [#32 (evals)](/blog/32-ai-eval/) was the foundation sensors are built on, and [#25 (loops)](/blog/25-loop-engineering/) was the trigger outside the harness. The pieces now come with an assembly diagram.
+Through this lens, the recent posts on this blog turn out to be pieces of one picture. [#30 (context)](/en/blog/30-context-engineering/) was guide design, [#31 (reviewing AI code)](/en/blog/31-reviewing-ai-code/) was an inferential sensor, [#32 (evals)](/en/blog/32-ai-eval/) was the foundation sensors are built on, and [#25 (loops)](/en/blog/25-loop-engineering/) was the trigger outside the harness. The pieces now come with an assembly diagram.
 
-To [#14](/blog/14-agent-engineering/)'s question — picking models, or designing systems? — the industry answered by coining a name. And when something gets a name, it becomes a job. Next time a benchmark chart crosses your feed, there's one more question to ask: **is that the model's score, or the harness's?**
+To [#14](/en/blog/14-agent-engineering/)'s question — picking models, or designing systems? — the industry answered by coining a name. And when something gets a name, it becomes a job. Next time a benchmark chart crosses your feed, there's one more question to ask: **is that the model's score, or the harness's?**
 
 ---
 

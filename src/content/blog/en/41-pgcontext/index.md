@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-This is another entry in the series where I crack open trending open source. As with [headroom (#18)](/blog/18-headroom/), the starting point isn't "is this code any good" but **"why did people want this."** [pgContext](https://github.com/Evokoa/pgContext), which caught my eye on GitHub this week, is a PostgreSQL 17/18 extension that bills itself as "A full AI search engine, built into Postgres." The star count is still in the low hundreds, but what makes it interesting is where it stands: squarely on top of the hottest question in vector search right now.
+This is another entry in the series where I crack open trending open source. As with [headroom (#18)](/en/blog/18-headroom/), the starting point isn't "is this code any good" but **"why did people want this."** [pgContext](https://github.com/Evokoa/pgContext), which caught my eye on GitHub this week, is a PostgreSQL 17/18 extension that bills itself as "A full AI search engine, built into Postgres." The star count is still in the low hundreds, but what makes it interesting is where it stands: squarely on top of the hottest question in vector search right now.
 
 ---
 
@@ -23,7 +23,7 @@ The moment you pick a dedicated vector DB, costs that never show up on the invoi
 
 So the "just use Postgres" camp won. By mid-2026 production workloads have consolidated around four players — Pinecone, Qdrant, Weaviate, and pgvector — and the industry's conventional wisdom has become "if you already run Postgres and have under a few tens of millions of vectors, pgvector is the default." Timescale's own benchmark showing pgvectorscale beating Qdrant's QPS at 99% recall on 50 million vectors pushed that consensus along. The weight has shifted toward vector search being **a feature of the database you already have,** not a separate product.
 
-That's why things like pgContext keep appearing. The demand isn't for "a faster vector DB" but for "one less system to run" (what [TurboVec (#20)](/blog/20-turbovec/) captured with "ten million vectors on a laptop" was ultimately the same demand) — and that demand is commercially viable. Evokoa, the company behind pgContext, isn't a lone developer; it's an open-core startup that launched with managed hosting (Polygres) attached. Publish an Apache-2.0 extension, sell the hosting — the exact path Supabase paved.
+That's why things like pgContext keep appearing. The demand isn't for "a faster vector DB" but for "one less system to run" (what [TurboVec (#20)](/en/blog/20-turbovec/) captured with "ten million vectors on a laptop" was ultimately the same demand) — and that demand is commercially viable. Evokoa, the company behind pgContext, isn't a lone developer; it's an open-core startup that launched with managed hosting (Polygres) attached. Publish an Apache-2.0 extension, sell the hosting — the exact path Supabase paved.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "Models Frozen, Three Harnesses Swapped — The Paper That Beat Claude Code on 28% Fewer Tokens"
-summary: "[#35](/blog/35-harness-engineering/) ended with the question 'did the model earn that score, or did the harness carry it?' — and six days later a paper answered it with a controlled experiment. ToFu, an open-source harness from the NiuTrans lab (Northeastern University, China) and Meituan, froze three models, swapped only the harness, and ran SWE-bench Verified: 28.4% fewer tokens than Claude Code on average, with Pass@1 3.8 points higher. The three-layer context compaction behind it, the Opus plot twist where saving tokens didn't save money, and a multilingual pipeline that doesn't help Korean yet."
+summary: "[#35](/en/blog/35-harness-engineering/) ended with the question 'did the model earn that score, or did the harness carry it?' — and six days later a paper answered it with a controlled experiment. ToFu, an open-source harness from the NiuTrans lab (Northeastern University, China) and Meituan, froze three models, swapped only the harness, and ran SWE-bench Verified: 28.4% fewer tokens than Claude Code on average, with Pass@1 3.8 points higher. The three-layer context compaction behind it, the Opus plot twist where saving tokens didn't save money, and a multilingual pipeline that doesn't help Korean yet."
 date: "2026-07-19T21:00:00"
 tags:
   - harness-engineering
@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-I ended [#35](/blog/35-harness-engineering/) with this question: **"Did the model earn that score, or did the harness carry it?"** The evidence in that post — LangChain, Faros — was all self-improvement reporting: "we fixed our harness and our numbers went up." Persuasive, but not a comparison.
+I ended [#35](/en/blog/35-harness-engineering/) with this question: **"Did the model earn that score, or did the harness carry it?"** The evidence in that post — LangChain, Faros — was all self-improvement reporting: "we fixed our harness and our numbers went up." Persuasive, but not a comparison.
 
 Six days later, a paper ran that comparison head-on. [ToFu: A White-Box, Token-Efficient Agent Harness for Researchers](https://arxiv.org/abs/2607.11423) froze three models and swapped **only the harness** — three of them — across SWE-bench Verified. The headline: with the model untouched, accuracy moved by up to 9 points.
 
@@ -35,7 +35,7 @@ The authors took Claude Opus 4.6, GLM 5.1, and DeepSeek-v4-pro and ran each thro
 
 Averaged across the three models, ToFu beats Claude Code by 3.8 points and OpenCode by 8.7 points on Pass@1, while using 28.4% fewer tokens than Claude Code — up to 43.6% fewer with GLM 5.1.
 
-What matters in this table isn't the ranking — it's **the size of the gaps.** The same GLM 5.1 swings from 71.6% to 80.4% depending on the harness. That 9-point spread is what you'd expect from a model generation upgrade, and not a single model weight changed. When [#35 claimed the "benchmark rank = model quality" equation had broken](/blog/35-harness-engineering/), this is the controlled number it was missing.
+What matters in this table isn't the ranking — it's **the size of the gaps.** The same GLM 5.1 swings from 71.6% to 80.4% depending on the harness. That 9-point spread is what you'd expect from a model generation upgrade, and not a single model weight changed. When [#35 claimed the "benchmark rank = model quality" equation had broken](/en/blog/35-harness-engineering/), this is the controlled number it was missing.
 
 And one more thing: the side that spent more tokens scored lower. Claude Code used more tokens than ToFu on all three models and lost on all three. The test-time-compute intuition — more tokens, better results — doesn't hold at the harness layer. Wasted tokens aren't computation; they're noise.
 
@@ -51,7 +51,7 @@ ToFu saves tokens in stages, not in one big event. From Section 2.2 of the paper
 
 **Layer 3 — query-aware semantic compaction.** Only when the conversation approaches the context limit does a lightweight model summarize older turns. The criterion isn't "is it old" but **"is it relevant to the current query"** — critical turns are preserved near-verbatim, tangential ones get a line, irrelevant ones are dropped.
 
-If you use Claude Code, this will remind you of auto-compact — and the difference is structural. Auto-compact is one big event: at a threshold, an LLM summarizes the whole conversation. ToFu keeps bleeding pressure off with two cheap mechanisms (externalization, deterministic substitution) so the expensive summarization comes later and less often. It takes the principle from [#30's context engineering](/blog/30-context-engineering/) — context is a finite budget — and stratifies it by when you spend.
+If you use Claude Code, this will remind you of auto-compact — and the difference is structural. Auto-compact is one big event: at a threshold, an LLM summarizes the whole conversation. ToFu keeps bleeding pressure off with two cheap mechanisms (externalization, deterministic substitution) so the expensive summarization comes later and less often. It takes the principle from [#30's context engineering](/en/blog/30-context-engineering/) — context is a finite budget — and stratifies it by when you spend.
 
 ---
 
@@ -87,9 +87,9 @@ The paper doesn't explain why Korean missed out. It could be translation quality
 
 Three cautions notwithstanding, I'd argue this paper's value lies less in the precision of its numbers than in **the nature of the artifact.** The "white-box" in the title is the point.
 
-[#35 argued harness engineering had become a job](/blog/35-harness-engineering/) — and a job needs a workbench. Until now, the best-performing harnesses were all commercial black boxes. You can't see when exactly Claude Code's compaction fires or what it discards, you can't read its system prompt, and you certainly can't modify it and re-run. Everyone now knows the harness drives performance; nobody could open one up. That's the demand ToFu aims at. The full code is MIT-licensed — you can turn the compaction thresholds and re-run the benchmark, or lift Layer 2 alone into your own harness. The ablation the authors didn't publish is one the community can now run for them.
+[#35 argued harness engineering had become a job](/en/blog/35-harness-engineering/) — and a job needs a workbench. Until now, the best-performing harnesses were all commercial black boxes. You can't see when exactly Claude Code's compaction fires or what it discards, you can't read its system prompt, and you certainly can't modify it and re-run. Everyone now knows the harness drives performance; nobody could open one up. That's the demand ToFu aims at. The full code is MIT-licensed — you can turn the compaction thresholds and re-run the benchmark, or lift Layer 2 alone into your own harness. The ablation the authors didn't publish is one the community can now run for them.
 
-[The closing question of #35](/blog/35-harness-engineering/) — did the model earn that score, or did the harness carry it — just got answered in the form of a controlled experiment. Which adds one more question to ask at the next benchmark announcement: **can you open that harness?**
+[The closing question of #35](/en/blog/35-harness-engineering/) — did the model earn that score, or did the harness carry it — just got answered in the form of a controlled experiment. Which adds one more question to ask at the next benchmark announcement: **can you open that harness?**
 
 ---
 

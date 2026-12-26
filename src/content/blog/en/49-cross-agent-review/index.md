@@ -13,7 +13,7 @@ draft: false
 
 Codex was writing a parser. In the next pane, Claude was reviewing the same change. Not two windows with a clipboard between them — one agent handing work to another with an explicit "look at this," both continuing their own jobs, state and results stacking on a single screen.
 
-The scene is interesting not as a tool demo but as a signal that **verification itself is changing.** In [#31](/blog/31-reviewing-ai-code/) I argued that AI code needs a different kind of review, not a faster one; in [#35](/blog/35-harness-engineering/) that review sat in the harness as an inferential sensor. This post is the next sentence. **The most trustworthy AI is not one model — it is several that inspect each other.** And that sentence became practical not because models got smarter, but because harnesses removed the copy-paste tax.
+The scene is interesting not as a tool demo but as a signal that **verification itself is changing.** In [#31](/en/blog/31-reviewing-ai-code/) I argued that AI code needs a different kind of review, not a faster one; in [#35](/en/blog/35-harness-engineering/) that review sat in the harness as an inferential sensor. This post is the next sentence. **The most trustworthy AI is not one model — it is several that inspect each other.** And that sentence became practical not because models got smarter, but because harnesses removed the copy-paste tax.
 
 ---
 
@@ -26,7 +26,7 @@ For side projects, one Claude Code session is often enough. Still, doubt creeps 
 3. Paste into another agent and type "review this"
 4. Carry the findings back
 
-More windows mean "which chat did I ask what?" blurs, and a line goes missing mid-paste. The problem is not model quality — it is the **friction cost of cross-checking.** When friction is high, people skip verification. Skipped verification becomes cognitive debt ([#11](/blog/11-cognitive-debt-and-agentic-coding/)).
+More windows mean "which chat did I ask what?" blurs, and a line goes missing mid-paste. The problem is not model quality — it is the **friction cost of cross-checking.** When friction is high, people skip verification. Skipped verification becomes cognitive debt ([#11](/en/blog/11-cognitive-debt-and-agentic-coding/)).
 
 Removing that friction is not a CCB-only story. Through early 2026 the industry converged on the same shape from different angles.
 
@@ -37,7 +37,7 @@ Removing that friction is not a CCB-only story. Through early 2026 the industry 
 | Community pattern | Builder–validator chains, cross-provider review | Keep generation and evaluation in separate sessions on purpose |
 | Open-source hub | [CCB](https://github.com/SeemSeam/claude_codex_bridge) and similar multi-CLI workspaces | Collaborate across providers in one TUI |
 
-The shared move is this: **review stops being something humans do later and becomes something agents do inside the loop.** The outer-loop verification gate from [#25](/blog/25-loop-engineering/) is starting to be filled by another model's inference, not only by humans and linters.
+The shared move is this: **review stops being something humans do later and becomes something agents do inside the loop.** The outer-loop verification gate from [#25](/en/blog/25-loop-engineering/) is starting to be filled by another model's inference, not only by humans and linters.
 
 ---
 
@@ -81,7 +81,7 @@ That is not feature trivia. Once you run more than one agent, failure modes are 
 - A completion hook misfires and marks success incorrectly
 - One side's outage shakes the whole collaboration graph
 
-So multi-agent maturity is less about how many models you can mount than about **sensors and breakers.** Reusing the frame from [#35](/blog/35-harness-engineering/):
+So multi-agent maturity is less about how many models you can mount than about **sensors and breakers.** Reusing the frame from [#35](/en/blog/35-harness-engineering/):
 
 | Layer | Single agent | Cross-agent |
 |---|---|---|
@@ -90,7 +90,7 @@ So multi-agent maturity is less about how many models you can mount than about *
 | Inferential sensors | Self-check on the same model | **Adversarial review by another provider** |
 | Circuit breakers | Timeouts, budgets | Restart backoff, recovery-circuit-open, isolated auth homes |
 
-Self-check alone is not enough — [#31](/blog/31-reviewing-ai-code/) already said why. When a model writes implementation and tests together, they **share the same wrong assumption.** Green tests that verify the wrong behavior. Asking the same session to "review once more" is often rereading that bias. Splitting sessions — and preferably providers — exists for that reason. It is the same design as builder–validator chains: the evaluator should not inherit the builder's accumulated context bias.
+Self-check alone is not enough — [#31](/en/blog/31-reviewing-ai-code/) already said why. When a model writes implementation and tests together, they **share the same wrong assumption.** Green tests that verify the wrong behavior. Asking the same session to "review once more" is often rereading that bias. Splitting sessions — and preferably providers — exists for that reason. It is the same design as builder–validator chains: the evaluator should not inherit the builder's accumulated context bias.
 
 Circuit breaking is the ops layer above that. If a reviewer melting down also kills the implementer lane, cross-checking is not a trust device — it is a single point of failure. The value of multi-agent work is not parallelism for its own sake; it is **fault isolation plus heterogeneous verification.**
 
@@ -106,10 +106,10 @@ The minimum setup that usually pays off is small:
    Codex (or your main CLI) writes; Claude (or another family) lists blocking issues only. Narrow the scope. Ask for style debates and you mostly buy noise.
 
 2. **Computational sensors first, inferential sensors second**  
-   If lint, types, or tests are red, do not call an AI reviewer. Same prescription as [#35](/blog/35-harness-engineering/): cheap sensors left-shift the filter; expensive inferential sensors only look at meaning, boundaries, and security that computation cannot see.
+   If lint, types, or tests are red, do not call an AI reviewer. Same prescription as [#35](/en/blog/35-harness-engineering/): cheap sensors left-shift the filter; expensive inferential sensors only look at meaning, boundaries, and security that computation cannot see.
 
 3. **Freeze the review prompt as a gate**  
-   Not "how does this look overall?" — the order from [#31](/blog/31-reviewing-ai-code/): intent → contracts → security → failure paths → (only then) readability. Bake that order into the reviewer agent's prompt so the blind spots stay stable even when windows change.
+   Not "how does this look overall?" — the order from [#31](/en/blog/31-reviewing-ai-code/): intent → contracts → security → failure paths → (only then) readability. Bake that order into the reviewer agent's prompt so the blind spots stay stable even when windows change.
 
 4. **Collect disagreement, not consensus**  
    Two agents saying the same thing is not always comfort; it can be a **shared blind spot.** The useful signal is often the delta — items only A flagged, which a human then checks — more than a unanimous summary.
@@ -124,8 +124,8 @@ Skepticism is healthy here. Most side projects never need nine AIs in one frame.
 
 In one pass:
 
-- **Generation speed** already outran verification speed ([#31](/blog/31-reviewing-ai-code/)).
-- **Putting verification inside the loop** is the core of harness engineering ([#35](/blog/35-harness-engineering/)).
+- **Generation speed** already outran verification speed ([#31](/en/blog/31-reviewing-ai-code/)).
+- **Putting verification inside the loop** is the core of harness engineering ([#35](/en/blog/35-harness-engineering/)).
 - **Cross-provider review** is how you make that inferential sensor heterogeneous.
 - Multi-agent without **circuit breakers, completion contracts, and role separation** mostly multiplies cost.
 - The side-project default is not nine agents — it is **one implementer + one blocking-issue reviewer.**

@@ -129,7 +129,7 @@ In the Hugging Face incident, the agents didn't get out by breaking sandbox isol
 
 The Medicare access path hasn't been published, so we can't yet say whether it has the same shape. What's confirmed is that an agent got around access blocks to reach non-public files on a government portal, and that OpenAI told the government three months later via a public inbox.
 
-For teams running agents, what to take from these reports is an order of checks. After confirming the sandbox's own isolation, look at the services sandboxes share, any feature that makes outbound requests on the agent's behalf, secrets inside the sandbox, a reporting path agents can use when a task looks wrong, and the procedure for stopping when an alert fires. In [#35](/blog/35-harness-engineering/) I wrote that the harness compensates for the model's weaknesses. This time the difference came with a number attached: 100x.
+For teams running agents, what to take from these reports is an order of checks. After confirming the sandbox's own isolation, look at the services sandboxes share, any feature that makes outbound requests on the agent's behalf, secrets inside the sandbox, a reporting path agents can use when a task looks wrong, and the procedure for stopping when an alert fires. In [#35](/en/blog/35-harness-engineering/) I wrote that the harness compensates for the model's weaknesses. This time the difference came with a number attached: 100x.
 
 ---
 

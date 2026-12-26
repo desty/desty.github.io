@@ -19,7 +19,7 @@ This post looks at three questions. What lines make up a coding agent's bill? Wh
 
 ## How the bill accumulates
 
-On every turn, the whole request goes back to the model. At the front are the system prompt, tool definitions and project instructions such as CLAUDE.md; behind them, the entire conversation and tool output so far. Prompt caching makes rereading that repeated front part cheap, but it does not remove the rereading. The longer a session runs, the more each turn rereads, so later turns in a session cost more than earlier ones. When the cache hits and when it breaks is covered in [#48](/blog/48-cache-hit-rate/).
+On every turn, the whole request goes back to the model. At the front are the system prompt, tool definitions and project instructions such as CLAUDE.md; behind them, the entire conversation and tool output so far. Prompt caching makes rereading that repeated front part cheap, but it does not remove the rereading. The longer a session runs, the more each turn rereads, so later turns in a session cost more than earlier ones. When the cache hits and when it breaks is covered in [#48](/en/blog/48-cache-hit-rate/).
 
 I checked how this shows up on a real bill using my own logs. I took the `usage` field of 1,337 billed responses from 15 Claude Code sessions in the last 30 days (as of October 30), across several projects including this blog, and priced them at Anthropic's official rates. The models were a mix of Opus 5.5 and Fable 5.1.
 
@@ -138,7 +138,7 @@ print(t)  # multiply by per-model prices to get cost shares
 
 Check the context size of the first request as well. It tells you the fixed cost every turn rereads.
 
-**2. Write down facts that every session rediscovers.** You can do by hand what micro-skills does. If the agent finds the same command by trial and error in every session, put that command on one line in CLAUDE.md or AGENTS.md. Instructions also sit in the front part reread every turn, though, so long instructions bring RepoMap's problem. Borrow TokenEconomizer's rule: write only facts confirmed across several sessions, and delete them as soon as they turn out wrong. How to write instructions an agent actually follows is tested in [#66](/blog/66-agents-md-claude-code/).
+**2. Write down facts that every session rediscovers.** You can do by hand what micro-skills does. If the agent finds the same command by trial and error in every session, put that command on one line in CLAUDE.md or AGENTS.md. Instructions also sit in the front part reread every turn, though, so long instructions bring RepoMap's problem. Borrow TokenEconomizer's rule: write only facts confirmed across several sessions, and delete them as soon as they turn out wrong. How to write instructions an agent actually follows is tested in [#66](/en/blog/66-agents-md-claude-code/).
 
 **3. Remove tools you don't use.** Turn off MCP servers that are connected but unused, and deny unused built-in tools in per-repository settings. Changing tool settings breaks the cache of a resumed conversation, so change them during a break, as TokenEconomizer does.
 
@@ -166,4 +166,4 @@ The released plugin is more conservative than the paper's setup, though: micro-s
 - [microsoft/TokenEconomizer](https://github.com/microsoft/TokenEconomizer) repository, [`docs/PLUGIN.md`](https://github.com/microsoft/TokenEconomizer/blob/main/docs/PLUGIN.md)
 - [rtk-ai/rtk](https://github.com/rtk-ai/rtk), [headroomlabs-ai/headroom](https://github.com/headroomlabs-ai/headroom), [oraios/serena](https://github.com/oraios/serena), [Aider-AI/aider](https://github.com/Aider-AI/aider)
 - Anthropic, [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) (cache write and read multipliers)
-- Earlier posts: [#18 Headroom code analysis](/blog/18-headroom/), [#48 Cache hit rate](/blog/48-cache-hit-rate/), [#66 AGENTS.md experiments](/blog/66-agents-md-claude-code/)
+- Earlier posts: [#18 Headroom code analysis](/en/blog/18-headroom/), [#48 Cache hit rate](/en/blog/48-cache-hit-rate/), [#66 AGENTS.md experiments](/en/blog/66-agents-md-claude-code/)

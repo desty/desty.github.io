@@ -12,7 +12,7 @@ tags:
 draft: false
 ---
 
-Until recently, using one model to improve another model (or itself) followed one of two paths. Either a larger model generated synthetic data or labels to train a smaller model through standard gradient descent ([#73 Bootstrapping a Domain Classifier with Jev](/en/blog/73-jev-bootstrap-classifier/)), or an agent kept the weights frozen and rewrote the surrounding harness's prompts, skills, and memories ([#54 Prime Agent](/en/blog/54-prime-agent-self-improving-harness/)). In both setups, the weight tensors themselves were treated as a write-only black box that only an optimizer like Adam could touch.
+Until recently, using one model to improve another model (or itself) followed one of two paths. Either a larger model generated synthetic data or labels to train a smaller model through standard gradient descent ([#73 Bootstrapping a Domain Classifier with Jev](/blog/73-jev-bootstrap-classifier/)), or an agent kept the weights frozen and rewrote the surrounding harness's prompts, skills, and memories ([#54 Prime Agent](/en/blog/54-prime-agent-self-improving-harness/)). In both setups, the weight tensors themselves were treated as a write-only black box that only an optimizer like Adam could touch.
 
 In early November, Rikiya Takehi, Jayden Teoh, Alex Zhang, and Omar Khattab at MIT CSAIL challenged that assumption in [**"Sparks of Weight-Space Programming"**](https://rikiyat.github.io/blog/weight-space-programming/). Notably, Alex Zhang and Omar Khattab are also the authors behind the Recursive Language Models (RLM) paper covered in [#54](/en/blog/54-prime-agent-self-improving-harness/). Where RLM placed a long text prompt into a Python REPL variable so the model could query and decompose it programmatically, Weight-Space Programming puts **another neural network's raw weight tensors** into that seat.
 
@@ -126,7 +126,7 @@ Lining Weight-Space Programming up against the other model-improvement methods c
 | **Self-improving harness** ([#54 Prime Agent](/en/blog/54-prime-agent-self-improving-harness/)) | Prompts, skills, memories, tool code | Background LLM calls during runtime | Multi-step agent workflows on frozen frontier models | Skill-library contamination (reward hacking); higher token bills |
 | **Output calibration** ([#68](/en/blog/68-jev-style-engine/), `ReAnchor`) | Logit temperature scaling and decision thresholds | A few dozen to a few hundred labeled examples | Decision models and classifiers at any size | Cannot fix internal generation loops or broken layer representations |
 | **Weight-Space Programming** (`dspy-wsp`) | **~0.01% of weight columns or biases** | $5–$8 frontier API bill + 25 local forward passes | Fixing repetition loops, formatting bugs, or decision biases in 0.6B–2B models | Cannot inject new factual knowledge; risks collateral damage on 7B+ models |
-| **Distillation / LoRA fine-tuning** ([#73](/en/blog/73-jev-bootstrap-classifier/)) | Adapter weights or full checkpoint via backpropagation | Thousands of audited labels + training GPUs | Teaching new domain rules, schemas, or specialized knowledge | Labeling cost, training infrastructure, and evaluator circularity |
+| **Distillation / LoRA fine-tuning** ([#73](/blog/73-jev-bootstrap-classifier/)) | Adapter weights or full checkpoint via backpropagation | Thousands of audited labels + training GPUs | Teaching new domain rules, schemas, or specialized knowledge | Labeling cost, training infrastructure, and evaluator circularity |
 
 ### Practical Verification Sequence
 

@@ -1,6 +1,6 @@
 ---
 title: "The Real Problem in RAG Isn't 'Search Again' — It's Knowing When to Abstain: Sufficient Context, Now Shipped by Google"
-summary: "Hand a model retrieved documents and you'd expect it to get more honest. Measurements say the opposite — given context, models get overconfident and lose the ability to say 'I don't know' (Claude 3.5 Sonnet's abstention rate: 84% → 52%). The ICLR 2025 paper Sufficient Context cut through this by asking 'is it sufficient?' instead of 'is it relevant?', and 13 months later Google productized it as the stop signal in Gemini Enterprise's agent loop (up to +34% factuality). It fills the missing brake in [#19](/blog/19-search-for-agents/)'s search loop and adds a missing axis to [#32](/blog/32-ai-eval/)'s evals. Here's the mechanism, plus a hands-on recipe for adding abstention to your own RAG."
+summary: "Hand a model retrieved documents and you'd expect it to get more honest. Measurements say the opposite — given context, models get overconfident and lose the ability to say 'I don't know' (Claude 3.5 Sonnet's abstention rate: 84% → 52%). The ICLR 2025 paper Sufficient Context cut through this by asking 'is it sufficient?' instead of 'is it relevant?', and 13 months later Google productized it as the stop signal in Gemini Enterprise's agent loop (up to +34% factuality). It fills the missing brake in [#19](/en/blog/19-search-for-agents/)'s search loop and adds a missing axis to [#32](/en/blog/32-ai-eval/)'s evals. Here's the mechanism, plus a hands-on recipe for adding abstention to your own RAG."
 date: "2026-07-19T14:00:00"
 tags:
   - rag
@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-In [blog #19](/blog/19-search-for-agents/) on agentic search, I left one question hanging. In a loop that searches, finds the results lacking, and searches again — **when do you stop?** The short update I attached back then pointed at Google's Sufficient Context work, and since then the topic has outgrown a single paragraph. On June 5, Google formally built the ICLR 2025 paper [into Gemini Enterprise's agent loop](https://research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/).
+In [blog #19](/en/blog/19-search-for-agents/) on agentic search, I left one question hanging. In a loop that searches, finds the results lacking, and searches again — **when do you stop?** The short update I attached back then pointed at Google's Sufficient Context work, and since then the topic has outgrown a single paragraph. On June 5, Google formally built the ICLR 2025 paper [into Gemini Enterprise's agent loop](https://research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/).
 
 So this time, let's take it apart from the beginning. The conclusion up front: **the real problem in agentic RAG isn't "how to search again" — it's "knowing whether you have enough, and abstaining when you don't."** Everyone already retries retrieval. The hard part is knowing when to stop and when to keep quiet.
 
@@ -51,7 +51,7 @@ One more counterintuitive finding from the paper: models get answers right surpr
 
 A definition alone is half the job; you have to be able to run the judgment. The paper's answer is surprisingly modest: **a prompt for Gemini 1.5 Pro with chain-of-thought and a single example (an autorater).** Against a 115-question gold set it hit **about 93% accuracy,** beating fine-tuned judge models (FLAMe/PaLM 24B) and NLI models (TRUE-NLI) with nothing but a prompt. The prompt is [public](https://github.com/hljoren/sufficientcontext).
 
-You've probably noticed: this is a special case of the [LLM-as-Judge from #32](/blog/32-ai-eval/). But with one decisive difference: the thing being judged is **the input, not the output.** A judge that evaluates generated answers arrives after you've already paid the generation cost and latency. A judge that screens the context **intervenes before generation.** It doesn't grade wrong answers; it filters out the conditions that produce them.
+You've probably noticed: this is a special case of the [LLM-as-Judge from #32](/en/blog/32-ai-eval/). But with one decisive difference: the thing being judged is **the input, not the output.** A judge that evaluates generated answers arrives after you've already paid the generation cost and latency. A judge that screens the context **intervenes before generation.** It doesn't grade wrong answers; it filters out the conditions that produce them.
 
 ---
 
@@ -74,7 +74,7 @@ The point is that each signal patches the other's blind spot. Confidence alone g
 
 A paper posted to arXiv in November 2024 went through ICLR 2025 and, on June 5, 2026, entered public preview as [Agentic RAG in Gemini Enterprise Agent Platform](https://research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/). Research to product in 13 months. The structure is multi-agent. An Orchestrator directs, a Planner decomposes the question, a Query Rewriter reworks search queries, a RAG Agent fetches. And in the middle of it all sits the **Sufficient Context Agent.** Google itself calls it "the most critical part," and its job is exactly one thing: actually read the retrieved chunks and judge "does this answer the question?" If not, it **generates feedback on what's missing** to trigger another retrieval round; once it's sufficient, generation proceeds.
 
-This is precisely the stop condition that was missing from [#19](/blog/19-search-for-agents/)'s iterative search loop. Stopping on "how many times have we looped" — an iteration cap — is arbitrary: wasteful on easy questions, inadequate on hard ones. Stopping on "is it sufficient yet" loops exactly as much as each question needs. The numbers follow.
+This is precisely the stop condition that was missing from [#19](/en/blog/19-search-for-agents/)'s iterative search loop. Stopping on "how many times have we looped" — an iteration cap — is arbitrary: wasteful on easy questions, inadequate on hard ones. Stopping on "is it sufficient yet" loops exactly as much as each question needs. The numbers follow.
 
 - Up to **+34% accuracy** over standard RAG on factuality datasets
 - **90.1% answer accuracy** on FramesQA (824 questions, 2,676 PDFs) in the cross-corpus setting — a figure that includes routing to the right source among multiple corpora
@@ -94,7 +94,7 @@ This isn't a pitch to buy Google's product. The mechanism is fully public and po
 
 **3) Make the abstention decision from two signals: sufficiency + confidence.** Logistic regression is enough, and no answer labels are needed. Pick the threshold from your own domain's coverage–accuracy trade-off. In legal, medical, or finance where wrong answers are expensive, sell coverage to buy accuracy; for internal wiki search, the reverse.
 
-**4) Add sufficiency as an axis in your evals.** Split your wrong answers into two kinds: **retrieval failures** (answered despite insufficient context) and **generation failures** (wrong despite sufficient context). The former means fixing search, chunking, and source coverage; the latter means fixing prompts and models. Without this label the two blur into one lump and you end up fixing the wrong thing. It's one more axis on [#32's three-tier evaluation](/blog/32-ai-eval/), with the full methodology in the [AI Eval guide](https://desty.github.io/ai-eval-guide/).
+**4) Add sufficiency as an axis in your evals.** Split your wrong answers into two kinds: **retrieval failures** (answered despite insufficient context) and **generation failures** (wrong despite sufficient context). The former means fixing search, chunking, and source coverage; the latter means fixing prompts and models. Without this label the two blur into one lump and you end up fixing the wrong thing. It's one more axis on [#32's three-tier evaluation](/en/blog/32-ai-eval/), with the full methodology in the [AI Eval guide](https://desty.github.io/ai-eval-guide/).
 
 Also worth drawing the line on where you need this. In domains where factuality is the product — internal knowledge bases, legal, medical, compliance — these 4 steps are close to mandatory. For brainstorming or creative assistance, an abstaining RAG is overkill. No need to install brakes where being wrong is cheap.
 
@@ -106,7 +106,7 @@ Think about why this paper became the face of an enterprise product in 13 months
 
 Sufficient Context is the engineering answer to that 5%: not making the model smarter, but **building the conditions for saying "I don't know" into the system.** That Google put this front and center in Gemini Enterprise also means "an AI that says I don't know" is now a product that sells.
 
-As a series, it connects like this: [#19](/blog/19-search-for-agents/) was how an agent **finds things,** [#32](/blog/32-ai-eval/) was how you **measure whether it did well,** and this post is the junction between them — **how to know whether what you found is enough to answer from.** You need all three for trustworthy agentic RAG. For the foundations, see the [complete RAG guide](https://desty.github.io/rag-guide/); to work through it as a curriculum, see [study §5.6 Sufficient Context](https://desty.github.io/study-ai-assistant-engineering/part3/13-advanced-rag/).
+As a series, it connects like this: [#19](/en/blog/19-search-for-agents/) was how an agent **finds things,** [#32](/en/blog/32-ai-eval/) was how you **measure whether it did well,** and this post is the junction between them — **how to know whether what you found is enough to answer from.** You need all three for trustworthy agentic RAG. For the foundations, see the [complete RAG guide](https://desty.github.io/rag-guide/); to work through it as a curriculum, see [study §5.6 Sufficient Context](https://desty.github.io/study-ai-assistant-engineering/part3/13-advanced-rag/).
 
 ---
 

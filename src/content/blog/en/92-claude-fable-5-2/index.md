@@ -54,7 +54,7 @@ The last column backs out the change in token volume by dividing the cost change
 | xhigh | 50 → 62 | $10.85 → $14.83 | +37% | +25% | +82% | +71% |
 | max | 49 → 65 | $12.99 → $26.54 | +104% | +68% | +199% | +155% |
 
-Scores rose 12 to 16 points at every effort level. Cost fell by nearly a third at low and medium and rose from high up. Most of the growth is input. AA's agentic evaluations resend the whole conversation each turn, so input growing faster than output reads as more turns on the same tasks. Of the $9.08 per task at high, output is 43%; the rest is cache reads and writes, the same structure I saw in my own Claude Code logs in [#90](/blog/90-token-saving-tools/). The finding that 5.2 costs more than 5.1 at high matches the direction of the SWE-bench Pro measurement above (+19%).
+Scores rose 12 to 16 points at every effort level. Cost fell by nearly a third at low and medium and rose from high up. Most of the growth is input. AA's agentic evaluations resend the whole conversation each turn, so input growing faster than output reads as more turns on the same tasks. Of the $9.08 per task at high, output is 43%; the rest is cache reads and writes, the same structure I saw in my own Claude Code logs in [#90](/en/blog/90-token-saving-tools/). The finding that 5.2 costs more than 5.1 at high matches the direction of the SWE-bench Pro measurement above (+19%).
 
 ### Swapping only the model ID
 
@@ -185,7 +185,7 @@ The model docs call the move mostly a model-ID swap, with four changes that can 
 - **Computer use only through `computer_toolset_20260801`.** The earlier `computer_20251124` returns a 400 everywhere except Amazon Bedrock.
 - **The advisor must be Fable 5.2 or Mythos 5.2.** It's an edit to `tools`, so change it in new conversations.
 
-On the prompt side, deletions come first, much as with Opus 5 in [#40](/blog/40-claude-opus-5/):
+On the prompt side, deletions come first, much as with Opus 5 in [#40](/en/blog/40-claude-opus-5/):
 
 - 5.2 ignores "answer directly without deliberating" at medium and above. Remove it and lower effort.
 - Test without token budgets shown to the model. On coding tasks at high and xhigh, removing a large budget lowered cost at equivalent performance.
@@ -253,7 +253,7 @@ Fable 5.2's launch was about long, hard work with hundreds or thousands of subag
 
 AA's short-task arithmetic shifts that line on coding. On hard coding tasks where Opus 5.5 fails more than half the time, Fable 5.2 at low solved more for less than Opus 5.5 at high. So the test for moving work up is less about the area and more about whether Opus 5.5 actually fails at it. After moving up, start at low, and add advisor or orchestrator setups only when they beat Fable alone at low effort.
 
-For more on cost per task by effort see [#75](/blog/75-opus-5-5-gpt-6-sol/), and for how caching shapes the bill see [#48](/blog/48-cache-hit-rate/).
+For more on cost per task by effort see [#75](/en/blog/75-opus-5-5-gpt-6-sol/), and for how caching shapes the bill see [#48](/en/blog/48-cache-hit-rate/).
 
 ---
 

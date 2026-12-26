@@ -45,6 +45,6 @@ It doesn't mean small specialized models beating giant generalists have vanished
 
 ## People and models, the same spot
 
-This picture pairs exactly with [what I wrote before in "In AI Coding, What Gained Value Is Domain Expertise."](/blog/26-domain-expertise/) There it was the human side — once coding stopped being the barrier, what separated success wasn't coding skill but the domain expertise to know the problem. Here it's the model side — once model capability became common, what decides the match isn't model weights but domain data and workflow.
+This picture pairs exactly with [what I wrote before in "In AI Coding, What Gained Value Is Domain Expertise."](/en/blog/26-domain-expertise/) There it was the human side — once coding stopped being the barrier, what separated success wasn't coding skill but the domain expertise to know the problem. Here it's the model side — once model capability became common, what decides the match isn't model weights but domain data and workflow.
 
 The same thing happens on both sides. What becomes common (coding skill, model capability) isn't the moat; what doesn't (a person who knows the domain, data embedded in the domain) is. The more general capability levels up, the more value accrues to whoever knows one area deeply. The race over who builds the better model had, somewhere along the way, turned into a race over who knows the domain better.

@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-This is the seventh post in the series where I look at new model releases. This time both are minor updates to models I covered recently. xAI released **Grok 4.7** on September 21, and OpenAI released **GPT-6.1 Sol** at DevDay on September 29. Grok 4.7 arrived six weeks after Grok 4.6 ([#57](/blog/57-gemini-grok-migration/)); GPT-6.1 Sol arrived one week after GPT-6 Sol ([#75](/blog/75-opus-5-5-gpt-6-sol/)).
+This is the seventh post in the series where I look at new model releases. This time both are minor updates to models I covered recently. xAI released **Grok 4.7** on September 21, and OpenAI released **GPT-6.1 Sol** at DevDay on September 29. Grok 4.7 arrived six weeks after Grok 4.6 ([#57](/en/blog/57-gemini-grok-migration/)); GPT-6.1 Sol arrived one week after GPT-6 Sol ([#75](/en/blog/75-opus-5-5-gpt-6-sol/)).
 
 The two have one thing in common: token prices are unchanged. GPT-6.1 Sol is $2 input and $10 output; Grok 4.7 is $2 input and $6 output (per million tokens). Swapping the model ID looks like it should leave the bill alone.
 
@@ -89,7 +89,7 @@ Some commentators pointed out that AA's headline compares 4.7 xhigh with 4.6 hig
 
 Where the scores rose says something about the model. On AA's measurements, AA-Briefcase (multi-hour knowledge work) went from 1,546 to 1,657 Elo, and GDPval-AA from 1,605 to 1,695. On Briefcase it now sits just behind Claude Opus 5 and Fable 5.1. On AA's comparison page (GDPval-AA v2.1), Grok 4.7 leads GPT-6.1 Sol high 1,711 to 1,511. Meanwhile long-context reasoning (AA-LCR) fell 3.7 points and AutomationBench-AA fell 1.1 points. The hallucination rate on AA-Omniscience dropped from 34% to 29%. xAI lists document and slide creation as an improvement, and the model card makes it the default for Grok add-ins in Word, PowerPoint, and Excel.
 
-Coding scores depend heavily on the harness. xAI's launch table shows Terminal-Bench 4.0 going from 20.3% to 37.6%. In AA's intelligence index, which uses the same harness for every model, Grok 4.7 scored about 26%; in AA's Coding Agent Index run in xAI's Grok Build harness, it went from 18% to 33%. The same benchmark moves between 26% and 38% depending on the harness. As in [#38](/blog/38-tofu-white-box-harness/) and #57, benchmark numbers need the harness and version attached.
+Coding scores depend heavily on the harness. xAI's launch table shows Terminal-Bench 4.0 going from 20.3% to 37.6%. In AA's intelligence index, which uses the same harness for every model, Grok 4.7 scored about 26%; in AA's Coding Agent Index run in xAI's Grok Build harness, it went from 18% to 33%. The same benchmark moves between 26% and 38% depending on the harness. As in [#38](/en/blog/38-tofu-white-box-harness/) and #57, benchmark numbers need the harness and version attached.
 
 In #57, I described Grok 4.6 as a model that finishes long agent loops in fewer turns at low cost. Grok 4.7 moves away from that role. It trades more tokens for better knowledge-work output such as documents and analysis reports.
 
@@ -121,7 +121,7 @@ For cache-heavy agents, recheck the price sheet too. Using the same setup as #75
 | 90% | $0.049 | $0.058 | $0.077 |
 | 95% | $0.040 | $0.049 | $0.070 |
 
-Without caching Grok 4.7 is slightly cheaper, but at a 90% hit rate GPT-6.1 Sol is 36% cheaper than Grok 4.7, because cached input costs $0.10 versus $0.50. As in [#48](/blog/48-cache-hit-rate/), most of a long agent loop's bill is cache reads, so this outweighs the output price difference.
+Without caching Grok 4.7 is slightly cheaper, but at a 90% hit rate GPT-6.1 Sol is 36% cheaper than Grok 4.7, because cached input costs $0.10 versus $0.50. As in [#48](/en/blog/48-cache-hit-rate/), most of a long agent loop's bill is cache reads, so this outweighs the output price difference.
 
 ---
 
@@ -210,7 +210,7 @@ There are three question types. `predicate` returns a probability that something
 }
 ```
 
-This does the same job as the decision model covered in the [Jev series](/blog/67-jev-system-one/): no generated text, only choices and probabilities. The difference is that Jev is a purpose-built decision model, while the Decisions API is an interface on top of Luna, a generative model. Jev is cheaper at $0.042 per million input tokens; only the Decisions API reads images. The docs note that questions are evaluated together, so decisions that depend on earlier answers need separate requests, and they recommend tuning confidence thresholds on labeled examples.
+This does the same job as the decision model covered in the [Jev series](/en/blog/67-jev-system-one/): no generated text, only choices and probabilities. The difference is that Jev is a purpose-built decision model, while the Decisions API is an interface on top of Luna, a generative model. Jev is cheaper at $0.042 per million input tokens; only the Decisions API reads images. The docs note that questions are evaluated together, so decisions that depend on earlier answers need separate requests, and they recommend tuning confidence thresholds on labeled examples.
 
 The link to this post is cost. If you ran classification or routing on GPT-6 Sol `none` or on Luna, the Decisions API is a candidate during this migration. With no output charge, the more short answers you need, the bigger the difference. It's still in public beta, though, with limits and GA timing not set. For decisions involving money or access, run it alongside your existing path and compare results first.
 
@@ -235,7 +235,7 @@ The comparison procedure is the same as in #75: pick 20 to 50 representative tas
 
 ## Summary
 
-In [#75](/blog/75-opus-5-5-gpt-6-sol/), the check I added was cost per task by effort. These two updates show that number can move sharply in opposite directions even in a minor release with unchanged token prices.
+In [#75](/en/blog/75-opus-5-5-gpt-6-sol/), the check I added was cost per task by effort. These two updates show that number can move sharply in opposite directions even in a minor release with unchanged token prices.
 
 When moving to GPT-6.1 Sol, paths that used `none` and Chat Completions tool calling need to move to the Responses API and `low`, with latency measured separately; on other paths, compare one or two effort levels below what you ran on GPT-6 Sol. Grok 4.7 keeps the request format but uses far more output tokens, so keep long agent loops on 4.6 and test 4.7 at lower effort against 4.6 high only on document and report work. Pin both model IDs and effort in code, and re-measure cost per task whenever an update ships.
 

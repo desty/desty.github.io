@@ -16,7 +16,7 @@ A word on the term first. An orchestrator is not a tool for building programs. I
 
 Plenty of secondary coverage appeared, and some of it needs a warning. Introductions on dev.to and a few blogs describe AX as a "DAG graph engine" where nodes talk over "protobuf channels", "27 percent faster than LangChain", with support for "LLaMA-3.2 and Claude-3". None of that exists in the repository. There is no graph engine and no LangChain benchmark. This post is based on the design document, the seven files under `docs/`, the Go code, and the replies a co-creator left on Hacker News. I did not deploy it to a cluster. AX needs Agent Substrate, and that project labels itself "not ready for production use", so I kept to reading code and docs.
 
-Unifying sandbox runtimes behind one API was the topic of [#58 OpenSandbox](/blog/58-opensandbox-agent-runtime/), and the paths agents take out of their sandboxes was [#76](/blog/76-openai-agent-incidents/). This post looks one layer up: who starts and stops thousands of sandboxes, and when.
+Unifying sandbox runtimes behind one API was the topic of [#58 OpenSandbox](/en/blog/58-opensandbox-agent-runtime/), and the paths agents take out of their sandboxes was [#76](/en/blog/76-openai-agent-incidents/). This post looks one layer up: who starts and stops thousands of sandboxes, and when.
 
 ---
 
@@ -141,7 +141,7 @@ The most technical objection on Hacker News came from a user named hhh. Multiple
 
 ahmedtd, a Googler, replied that Agent Substrate will support SPIFFE and OIDC identity injection through egress gateways, "landing within a few weeks." AX's roadmap item 4 also lists issuing SPIFFE IDs and X.509-SVIDs to every Task actor and Gateway. Per-task identity is on the roadmap of both projects.
 
-The Gateway is half there too. The code that converts the allowlist into a Substrate egress policy exists, but continuous reconciliation, so that editing a Gateway propagates to tasks already running, is the first item of roadmap 4. It is safer to assume the policy is applied once when the task is created. As [#76](/blog/76-openai-agent-incidents/) showed, an agent's path out can run through an internal service that is on the allowlist, so what you put on the list decides how strong the isolation is. The example's `*:443` is a starting point only.
+The Gateway is half there too. The code that converts the allowlist into a Substrate egress policy exists, but continuous reconciliation, so that editing a Gateway propagates to tasks already running, is the first item of roadmap 4. It is safer to assume the policy is applied once when the task is created. As [#76](/en/blog/76-openai-agent-incidents/) showed, an agent's path out can run through an internal service that is on the allowlist, so what you put on the list decides how strong the isolation is. The example's `*:443` is a starting point only.
 
 `ax ssh` is convenient with a condition. The Task needs `debug: true` for the runner to serve the guest services (arbitrary process execution and file read/write) over gRPC, and `ax ssh` refuses to connect otherwise. The default is off, and the docs warn that turning it on allows arbitrary execution inside the sandbox. Every example file has `debug: true`.
 
@@ -157,7 +157,7 @@ Getting started takes some preparation.
 - A Gemini API key if you use goal-based workspace setup
 - A way to learn that a task finished. You add code in the runner hook to post a webhook or upload results to a bucket.
 
-For an individual or a small team that wants to isolate a few coding agents, there are lighter options than AX. Scion, which Google itself published in April, runs Claude Code, Gemini CLI, Codex, and OpenCode each in its own container on Docker, Podman, Apple Container, Kubernetes, or Cloud Run. It uses existing harnesses as they are and needs no cluster. That is why jauntywundrkind on Hacker News preferred Scion over AX. The two projects do not mention each other. If all you need is a sandbox API, OpenSandbox from [#58](/blog/58-opensandbox-agent-runtime/) or the Agent Sandbox CRD on its own is one layer fewer.
+For an individual or a small team that wants to isolate a few coding agents, there are lighter options than AX. Scion, which Google itself published in April, runs Claude Code, Gemini CLI, Codex, and OpenCode each in its own container on Docker, Podman, Apple Container, Kubernetes, or Cloud Run. It uses existing harnesses as they are and needs no cluster. That is why jauntywundrkind on Hacker News preferred Scion over AX. The two projects do not mention each other. If all you need is a sandbox API, OpenSandbox from [#58](/en/blog/58-opensandbox-agent-runtime/) or the Agent Sandbox CRD on its own is one layer fewer.
 
 If you hold off and watch, three signals matter.
 

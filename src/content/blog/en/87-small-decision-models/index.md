@@ -12,11 +12,11 @@ tags:
 draft: false
 ---
 
-In September I wrote a [four-part series on Jev](/blog/67-jev-system-one/). Jev is a decision model: it does not write sentences, it assigns probabilities to the options you define. At the time Jev was a hosted API with closed weights, and attempts to reproduce the format with open models were a handful of personal projects. The engine I built in [part 2](/blog/68-jev-style-engine/) lost a lot of quality on Qwen3 0.6B.
+In September I wrote a [four-part series on Jev](/en/blog/67-jev-system-one/). Jev is a decision model: it does not write sentences, it assigns probabilities to the options you define. At the time Jev was a hosted API with closed weights, and attempts to reproduce the format with open models were a handful of personal projects. The engine I built in [part 2](/en/blog/68-jev-style-engine/) lost a lot of quality on Qwen3 0.6B.
 
 Three weeks later the picture is different. Ollama added a dedicated decision endpoint on September 28, followed by Cloudflare on October 1, OpenAI on October 6, Liquid AI on October 7, and Microsoft on October 9. Most use the same question format as Jev, and many published weights. The notable part is size. Liquid AI's d1-3B is a 3B model that reads images, and d1-omni-600M is a 587M model that takes images or speech. Both fit on a laptop or a Jetson board.
 
-This post covers decision models released between late September and mid-October that I could confirm from official sources, focusing on small models (SLMs) and models that read images (VLMs), with hosted models included for comparison. I did not run the models myself. Numbers come from model cards, announcements, and a community-run leaderboard, and each is attributed. The last section describes how to compare them using the Korean and English questions from [part 3](/blog/69-jev-measured/).
+This post covers decision models released between late September and mid-October that I could confirm from official sources, focusing on small models (SLMs) and models that read images (VLMs), with hosted models included for comparison. I did not run the models myself. Numbers come from model cards, announcements, and a community-run leaderboard, and each is attributed. The last section describes how to compare them using the Korean and English questions from [part 3](/en/blog/69-jev-measured/).
 
 ---
 
@@ -36,7 +36,7 @@ H2O.ai's H2O-Lightning-4B (Qwen3.5-4B base, Apache 2.0) also appeared on Hugging
 
 The question format has mostly converged. Ollama's release notes say `/v1/systemone` is "based on TypeSafe's Jev API," and Cloudflare says Clef is "fully Jev-API compatible." Liquid AI even named the model method `system_one` and uses Jev's question types: `noul`, `choice`, and `score`. OpenAI is the exception; the migration section covers the differences.
 
-Microsoft-Decision-1's price stands out too: $0.042 per million input tokens, nothing for output. That is the same number as the Jev price noted in [part 3](/blog/69-jev-measured/). OpenAI's Decisions API charges $0.10 per million input tokens, also with no output or cache charges.
+Microsoft-Decision-1's price stands out too: $0.042 per million input tokens, nothing for output. That is the same number as the Jev price noted in [part 3](/en/blog/69-jev-measured/). OpenAI's Decisions API charges $0.10 per million input tokens, also with no output or cache charges.
 
 ## Why decisions suit small models
 
@@ -53,7 +53,7 @@ Liquid AI's published latency for d1-3B, one request at a time:
 
 The model card says the 8 ms figure uses `model.compile(mode="reduce-overhead")`; without it the RTX 4090 takes 16 ms. The first call with a new input shape pays a compilation cost, so warm up the shapes you will serve.
 
-Put these next to the Jev latency I measured from Korea in [part 3](/blog/69-jev-measured/). With a kept-alive connection Jev took a median of 246 ms for one question, of which roughly 80 ms was server processing; the rest was the round trip to the US West Coast. No server-side speedup removes that round trip for users in Korea. Running the same decision on an office laptop or an on-site board removes it entirely. Where latency is directly felt, such as reacting to a camera feed or inserting a decision before every agent tool call, keeping a small decision model nearby has the edge. This is an interpretation combining published measurements, not a head-to-head test on the same questions.
+Put these next to the Jev latency I measured from Korea in [part 3](/en/blog/69-jev-measured/). With a kept-alive connection Jev took a median of 246 ms for one question, of which roughly 80 ms was server processing; the rest was the round trip to the US West Coast. No server-side speedup removes that round trip for users in Korea. Running the same decision on an office laptop or an on-site board removes it entirely. Where latency is directly felt, such as reacting to a camera feed or inserting a decision before every agent tool call, keeping a small decision model nearby has the edge. This is an interpretation combining published measurements, not a head-to-head test on the same questions.
 
 Small models do give something up. The d1-3B model card reports a knowledge score of 23.8, below the 31.8 of Decider 35B-A3B, a 35B MoE. It handles questions whose answers are in the document well, but is weaker than larger models on questions that require the model to already know something. To hand decisions to a small model, put the facts the decision needs into the state first.
 
@@ -148,7 +148,7 @@ The same questions in OpenAI's format:
 
 If you plan to use both, define questions internally in one format and convert right before the call with a thin adapter. Handling `refusal` is a branch the Jev family does not have, so add it explicitly.
 
-Easier to miss than the format is what confidence means. The same name does not guarantee the same meaning. The Jev confidence I reverse-engineered in [part 2](/blog/68-jev-style-engine/) rescales how concentrated the distribution is on one option into 0 to 1. LLM Configurator's guide says Ollama's `confidence` is also distribution concentration, not a calibrated probability of being correct. Carrying a threshold like 0.95, tuned on Jev, over to a new model changes your auto-handling rate. Re-set thresholds when you change models. In part 2, when I measured open models directly, the smaller the model, the more its probabilities exceeded its actual accuracy, so this check matters more the smaller the model you move to.
+Easier to miss than the format is what confidence means. The same name does not guarantee the same meaning. The Jev confidence I reverse-engineered in [part 2](/en/blog/68-jev-style-engine/) rescales how concentrated the distribution is on one option into 0 to 1. LLM Configurator's guide says Ollama's `confidence` is also distribution concentration, not a calibrated probability of being correct. Carrying a threshold like 0.95, tuned on Jev, over to a new model changes your auto-handling rate. Re-set thresholds when you change models. In part 2, when I measured open models directly, the smaller the model, the more its probabilities exceeded its actual accuracy, so this check matters more the smaller the model you move to.
 
 ### Precision, quantization, versions
 
@@ -162,7 +162,7 @@ If you currently ask an LLM to "pick one of the following, answer in JSON, and e
 
 - Remove: JSON format instructions, output parsing and retry code, and "explain why." A decision model never answers outside the options you define and does not write reasons.
 - Move: option descriptions buried in the prompt go into the description fields of `criteria` or `choices`. Each option's criterion becomes one line, which makes them easier to revise.
-- Keep: anything that needs computation, such as date arithmetic or amount comparisons, is computed in code and put into the state, as [part 3](/blog/69-jev-measured/) showed. This matters more the smaller the decision model.
+- Keep: anything that needs computation, such as date arithmetic or amount comparisons, is computed in code and put into the state, as [part 3](/en/blog/69-jev-measured/) showed. This matters more the smaller the decision model.
 - Add: when a reason is required (audit logs, user-facing explanations), use two stages: get the decision, then have an LLM write an explanation for that item only.
 
 ### If you already have a trained classifier

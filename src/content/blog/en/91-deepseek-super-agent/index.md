@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-On October 31 the DeepSeek Harness team released the [Super-Agent prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) under the MIT license. It watches one GitHub repository and, optionally, Feishu (ByteDance's workplace chat app). When an allowed person asks for work, it opens a work item, does the work in a separate session and answers in the original conversation, usually with a pull request link. It is packaged as a bundle for DeepSeek Harness (dsh), which I analyzed in [#64](/blog/64-deepseek-harness/), and the first line of its README calls it a "research prototype for reference only, not an official DeepSeek product." It reached 19,882 stars in six days (GitHub API, November 6).
+On October 31 the DeepSeek Harness team released the [Super-Agent prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) under the MIT license. It watches one GitHub repository and, optionally, Feishu (ByteDance's workplace chat app). When an allowed person asks for work, it opens a work item, does the work in a separate session and answers in the original conversation, usually with a pull request link. It is packaged as a bundle for DeepSeek Harness (dsh), which I analyzed in [#64](/en/blog/64-deepseek-harness/), and the first line of its README calls it a "research prototype for reference only, not an official DeepSeek product." It reached 19,882 stars in six days (GitHub API, November 6).
 
 The design essay published the same day, "Exploring Super-agent Design: Towards a More Autonomous Agent System" (Chinese original on WeChat, [English version on X](https://x.com/DeepSeekHarness/status/2116857257245987236)), starts from one observation. Models have become good at finishing a single task alone, but a person can usually follow only 3 to 5 active sessions. Switching between sessions and remembering what each one was doing is still the person's job, so human attention now caps productivity. The README turns that into one rule: "take as little human attention as possible, and give as much value as possible."
 
@@ -65,7 +65,7 @@ The principle that moved delegation into structure also covers permissions and m
 
 There is no purpose for progress updates. A message such as "still working on it" has no way out. `tests/core-engine.spec.ts` has tests in which a result for an unready Ticket and an attention message for a Ticket with no open question are refused, and they passed in my run. Length is cut by the tool schema as well: zod validation refuses chat messages over 100 words (Chinese counted by word segmentation) and router notes to workers over 30 words (`IM_WORDS = 100` and `NOTE_WORDS = 30` in `src/infra/text.ts`).
 
-Prompt caching is considered in code too. The Policy section is regenerated from settings on every request and appended at the very end of the system prompt, so a Policy change leaves the earlier text, and the cache prefix, intact. I covered keeping the cache prefix stable in [#48](/blog/48-cache-hit-rate/).
+Prompt caching is considered in code too. The Policy section is regenerated from settings on every request and appended at the very end of the system prompt, so a Policy change leaves the earlier text, and the cache prefix, intact. I covered keeping the cache prefix stable in [#48](/en/blog/48-cache-hit-rate/).
 
 ## Rules left to prompts and shell wrappers
 
@@ -87,7 +87,7 @@ In summary:
 
 The split follows a pattern. Everything in the first row can be decided from structured facts the host already holds: the sender, the Ticket's state, the report's fields. Everything else concerns what a worker with a shell does, which needs isolation at the process level. The essay lists security and privacy as an open problem. Because the event-driven design keeps taking in untrusted input, a cloud-hosted agent loop compromised by prompt injection could take over every endpoint connected to it. And as long as credentials can enter the model's context, normal execution can leak them, so the agent needs a way to use credentials without seeing them.
 
-Grok Bot, covered in [#56](/blog/56-grok-bot-shared-computer/), runs all of an account's bots on one shared computer, and its docs say not to use bots as a security boundary. Super-Agent goes a step further: who asked and how far the work may go is a domain concept, the Mandate, enforced in code. On execution isolation, it faces the same problem, with the difference that its docs state the limit up front.
+Grok Bot, covered in [#56](/en/blog/56-grok-bot-shared-computer/), runs all of an account's bots on one shared computer, and its docs say not to use bots as a security boundary. Super-Agent goes a step further: who asked and how far the work may go is a domain concept, the Mandate, enforced in code. On execution isolation, it faces the same problem, with the difference that its docs state the limit up front.
 
 
 ## Building a team bot on Claude Code or Codex
@@ -116,9 +116,9 @@ function allow(r: z.infer<typeof reply>, t: Ticket): boolean {
 
 **2. Keep chat credentials out of the worker's environment.** In a bot you build yourself, you can close from the start the bypass that Super-Agent closes with a prompt. If workers never need to post to chat, keep the Slack or Feishu token out of the worker process's environment and file system entirely, and let only the host's reply tool send messages. GitHub is harder: opening PRs and answering reviews needs write access, which makes it hard to withhold commenting through token scopes alone. Auditing, described below, is the practical control there.
 
-**3. Move merge conditions into branch protection.** If a condition such as "auto-merge under 200 lines" sits in your prompt, require reviewers in GitHub and dismiss stale approvals when new commits arrive. Give the agent account no merge rights. This is also what the Super-Agent docs recommend. What to rely on before a merge is the subject of [#81](/blog/81-pstack-merge-without-review/).
+**3. Move merge conditions into branch protection.** If a condition such as "auto-merge under 200 lines" sits in your prompt, require reviewers in GitHub and dismiss stale approvals when new commits arrive. Give the agent account no merge rights. This is also what the Super-Agent docs recommend. What to rely on before a merge is the subject of [#81](/en/blog/81-pstack-merge-without-review/).
 
-**4. Run workers in isolation.** If workers use a shell without approval, blocking command names is not enough. Run them in a container or VM with only the work directory mounted and without the operator's SSH keys or cloud credentials. Problems that arise when several workers share tools or caches are covered in [#76](/blog/76-openai-agent-incidents/).
+**4. Run workers in isolation.** If workers use a shell without approval, blocking command names is not enough. Run them in a container or VM with only the work directory mounted and without the operator's SSH keys or cloud credentials. Problems that arise when several workers share tools or caches are covered in [#76](/en/blog/76-openai-agent-incidents/).
 
 **5. Start unrequested work in observe mode.** If the bot is to read every message in a channel and start work on its own, first run a period that only records "would accept," as Super-Agent's `observe` does. Switch to automatic acceptance once people agree with enough of those recorded decisions.
 
@@ -140,6 +140,6 @@ The worker's shell path for messages, the auto-merge condition and command block
 
 This post is based on the published commit's code and tests, its docs and the design essay. I did not install and operate it on a real repository. As the README notes, the public version differs from DeepSeek's internal one, and some designs in the essay are not implemented. The completion-time and token numbers come from DeepSeek's synthetic workloads and have not been reproduced externally.
 
-- Previous posts: [#64 DeepSeek Harness code analysis](/blog/64-deepseek-harness/), [#56 Grok Bot](/blog/56-grok-bot-shared-computer/), [#81 Merging without review](/blog/81-pstack-merge-without-review/), [#76 OpenAI agent incidents](/blog/76-openai-agent-incidents/), [#48 Cache hit rate](/blog/48-cache-hit-rate/)
+- Previous posts: [#64 DeepSeek Harness code analysis](/en/blog/64-deepseek-harness/), [#56 Grok Bot](/en/blog/56-grok-bot-shared-computer/), [#81 Merging without review](/en/blog/81-pstack-merge-without-review/), [#76 OpenAI agent incidents](/en/blog/76-openai-agent-incidents/), [#48 Cache hit rate](/en/blog/48-cache-hit-rate/)
 - Repository: [deepseek-ai/dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)
 - Design essay: [Exploring Super-agent Design (English version on X)](https://x.com/DeepSeekHarness/status/2116857257245987236)

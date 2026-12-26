@@ -37,7 +37,7 @@ So you have to treat the judge itself as something to evaluate. Measure, against
 
 ## Eval is the outer loop's instrument panel
 
-Zoom out and this connects to the outer loop from ["Loop Engineering"](/blog/25-loop-engineering/). The more you automate generation, retrieval, and agents, the more the quality of the eval gate determines whether you can trust that automation. [Just as code review was the outer loop's verification gate](/blog/31-reviewing-ai-code/), eval is the instrument panel that drives it. You don't want to switch on autopilot with no panel.
+Zoom out and this connects to the outer loop from ["Loop Engineering"](/en/blog/25-loop-engineering/). The more you automate generation, retrieval, and agents, the more the quality of the eval gate determines whether you can trust that automation. [Just as code review was the outer loop's verification gate](/en/blog/31-reviewing-ai-code/), eval is the instrument panel that drives it. You don't want to switch on autopilot with no panel.
 
 And an eval isn't a one-time deliverable. It's a living asset that grows by continually absorbing the failures that surface in production. Otherwise the initial gold set drifts away from real traffic.
 

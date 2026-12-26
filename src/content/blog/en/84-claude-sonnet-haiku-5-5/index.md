@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-[#75](/blog/75-opus-5-5-gpt-6-sol/) covered Claude Opus 5.5; this post covers the two tiers below it. Anthropic released **Claude Sonnet 5.5** on September 28 and **Claude Haiku 5.5** on October 7, which completes the 5.5 generation across Opus, Sonnet, and Haiku.
+[#75](/en/blog/75-opus-5-5-gpt-6-sol/) covered Claude Opus 5.5; this post covers the two tiers below it. Anthropic released **Claude Sonnet 5.5** on September 28 and **Claude Haiku 5.5** on October 7, which completes the 5.5 generation across Opus, Sonnet, and Haiku.
 
 The two launches made different pitches. Sonnet 5.5 kept its price and argued it finishes the same work with fewer tokens. Haiku 5.5 dropped the per-token price to a tenth of Haiku 4.5's and improved substantially. That changes the question existing users should ask. It used to be "Sonnet or Opus?" Now it is "where does Sonnet still earn its place?"
 
@@ -303,7 +303,7 @@ For example, a support agent running Sonnet 5 at the API default (high) would te
 
 Across all three Claude 5.5 tiers on AA's numbers, Sonnet 5.5 is the cheapest way to hit a score at only one setting, high; below that Haiku 5.5 is cheaper, and above it Opus 5.5 is. On evaluations that measure agentic coding, such as Terminal-Bench, Sonnet 5.5 beat Opus 5.5, so coding agents need their own measurement rather than an index ranking.
 
-Three things to do first: set effort on every request; on Haiku 4.5 routes, fix sampling parameters, prefills, block-type response reads, and short `max_tokens`; and if Haiku 5.5 runs as a subagent, set the compaction trigger to keep context under 100K tokens. [#75](/blog/75-opus-5-5-gpt-6-sol/) added cost per task by effort to the checklist; this round adds which tier belongs where.
+Three things to do first: set effort on every request; on Haiku 4.5 routes, fix sampling parameters, prefills, block-type response reads, and short `max_tokens`; and if Haiku 5.5 runs as a subagent, set the compaction trigger to keep context under 100K tokens. [#75](/en/blog/75-opus-5-5-gpt-6-sol/) added cost per task by effort to the checklist; this round adds which tier belongs where.
 
 ---
 

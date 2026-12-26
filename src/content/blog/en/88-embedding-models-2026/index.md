@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-In [#42](/blog/42-korean-embeddings/) I read through a Korean open-source embedding leaderboard. As of July, Perplexity's pplx-embed-v1-4b was first, with 568M Korean fine-tunes right behind it. The conclusion was: use the leaderboard to shortlist, and make the final call on your own data.
+In [#42](/en/blog/42-korean-embeddings/) I read through a Korean open-source embedding leaderboard. As of July, Perplexity's pplx-embed-v1-4b was first, with 568M Korean fine-tunes right behind it. The conclusion was: use the leaderboard to shortlist, and make the final call on your own data.
 
 In the three months since, every major embedding provider has shipped a new version. Cohere released Embed 5 on September 30; Perplexity released the contextual pplx-embed-v2-context the same day and the multi-vector pplx-embed-v2-late on October 7. Google released the open EmbeddingGemma 2 on October 6. The API model Gemini Embedding 2 went GA back on April 22, but I never covered it here, and Google says EmbeddingGemma 2 is built from the same technology, so it is included.
 

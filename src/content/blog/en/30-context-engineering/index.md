@@ -29,7 +29,7 @@ The core question changed too. Not "how do I ask," but "what goes in, what stays
 
 ## The highest-ROI move — commands
 
-The first place you design that window is the standing context you hand an agent — a file like `CLAUDE.md` or `AGENTS.md`. It's the same pattern [we saw with OKF and llms.txt last time](/blog/28-open-knowledge-format/) — using plain markdown as the model's context.
+The first place you design that window is the standing context you hand an agent — a file like `CLAUDE.md` or `AGENTS.md`. It's the same pattern [we saw with OKF and llms.txt last time](/en/blog/28-open-knowledge-format/) — using plain markdown as the model's context.
 
 A structure of overview → architecture → conventions → testing → commands → anti-patterns works well. And the item Anthropic calls "the highest ROI" is, surprisingly, **commands.** Write the build/test/lint commands down verbatim and the model runs what it used to guess, forming a loop that verifies its own code. Before any grand explanation, that one section comes first.
 
@@ -39,6 +39,6 @@ Conversely, the most common anti-pattern is a 3,000-line monolithic file. You th
 
 On long tasks and long conversations the window fills up eventually. Management comes down to three moves. Swap past conversation for a summary of the essentials (compaction), clear tool output once you've extracted the conclusion (tool-result clearing), and park facts you don't need to carry every turn outside the window, fetched only when needed (memory).
 
-One principle underneath all three — **the window is a workbench that holds only "what's needed right now."** Compact what's finished, clear what's spent, park what's for later. It's the same spirit as [a trustworthy RAG that "judges whether the context is sufficient and abstains when it isn't"](/blog/19-search-for-agents/). More is not the answer.
+One principle underneath all three — **the window is a workbench that holds only "what's needed right now."** Compact what's finished, clear what's spent, park what's for later. It's the same spirit as [a trustworthy RAG that "judges whether the context is sufficient and abstains when it isn't"](/en/blog/19-search-for-agents/). More is not the answer.
 
 I wrote this up as a practical, one-page [Context Engineering Guide](https://desty.github.io/context-engineering-guide/en/) — from CLAUDE.md structure to the three management strategies to the anti-patterns.

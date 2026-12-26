@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-Two weeks ago, in [blog #17](/blog/17-prompting-after-opus48-gpt55/), I argued that Opus 4.8 and GPT-5.5 had evolved in the same direction, and that **prompts spelling out every step now hurt performance.** Define the destination and the constraints; let the model handle the path.
+Two weeks ago, in [blog #17](/en/blog/17-prompting-after-opus48-gpt55/), I argued that Opus 4.8 and GPT-5.5 had evolved in the same direction, and that **prompts spelling out every step now hurt performance.** Define the destination and the constraints; let the model handle the path.
 
 The ink wasn't dry before Anthropic went one step further. On June 9 it shipped [**Claude Fable 5**](https://www.anthropic.com/news/claude-fable-5-mythos-5), a model that sits a tier *above* Opus.
 
@@ -97,7 +97,7 @@ Put the two posts side by side and you can see the curve.
 
 #17's message was "**let go.**" The model had overcome its weaknesses, so remove the prosthetics you'd laid down to cover them (step-by-step instructions, role-play, few-shot). There, the prompt got *shorter.*
 
-Fable 5's message is "**build the railings.**" The model goes so far and so autonomously that what you design now isn't the words that push it, but the **boundaries that contain it and the contract that translates its results back to a person.** This is a further step along the direction from [blog #14 on agent engineering](/blog/14-agent-engineering/) — the locus of human design moving from *inside* the model to *outside* it.
+Fable 5's message is "**build the railings.**" The model goes so far and so autonomously that what you design now isn't the words that push it, but the **boundaries that contain it and the contract that translates its results back to a person.** This is a further step along the direction from [blog #14 on agent engineering](/en/blog/14-agent-engineering/) — the locus of human design moving from *inside* the model to *outside* it.
 
 There was a fun paradox in #17: "the smarter the model, the shorter and emptier the prompt looks." Fable 5 folds that paradox once more. The smarter the model gets, what's left in the prompt isn't *"do this"* — it's **"stop here, and say it to a person like this."**
 

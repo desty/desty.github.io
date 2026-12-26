@@ -1,6 +1,6 @@
 ---
 title: "Zero Coding Agents Built, Stars Up 4x — What Orca Productized Is the Agent User's Day"
-summary: "[#35](/blog/35-harness-engineering/) and [#38](/blog/38-tofu-white-box-harness/) argued that the performance bottleneck has moved outside the model. This time it's the workflow's turn. Orca, an open-source tool from YC-backed Stably, builds zero coding agents of its own — it's a control tower that runs 30+ third-party agents (Claude Code, Codex, and friends) in parallel git worktrees, a so-called ADE (Agent Development Environment). Its GitHub stars went from 7.7k in June to over 28k by late July. What that surge caught: four real bottlenecks of vibe coding — human wait time, nondeterminism, double-paying for tokens, and an approve button chained to your desk — plus a forecast ('the IDE doesn't die, it gets demoted') and the caveats to know before trying it."
+summary: "[#35](/en/blog/35-harness-engineering/) and [#38](/en/blog/38-tofu-white-box-harness/) argued that the performance bottleneck has moved outside the model. This time it's the workflow's turn. Orca, an open-source tool from YC-backed Stably, builds zero coding agents of its own — it's a control tower that runs 30+ third-party agents (Claude Code, Codex, and friends) in parallel git worktrees, a so-called ADE (Agent Development Environment). Its GitHub stars went from 7.7k in June to over 28k by late July. What that surge caught: four real bottlenecks of vibe coding — human wait time, nondeterminism, double-paying for tokens, and an approve button chained to your desk — plus a forecast ('the IDE doesn't die, it gets demoted') and the caveats to know before trying it."
 date: "2026-07-25T21:00:00"
 tags:
   - ai-agent
@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-[#35](/blog/35-harness-engineering/) and [#38](/blog/38-tofu-white-box-harness/) were ultimately making one point: **the performance bottleneck has moved outside the model.** But performance isn't the only thing outside the model. What does the human do during the minutes an agent spends writing code? How many times do you re-run when the result disappoints? How many hours are you glued to your desk because of an approve button? **The workflow bottlenecks live outside the model too.**
+[#35](/en/blog/35-harness-engineering/) and [#38](/en/blog/38-tofu-white-box-harness/) were ultimately making one point: **the performance bottleneck has moved outside the model.** But performance isn't the only thing outside the model. What does the human do during the minutes an agent spends writing code? How many times do you re-run when the result disappoints? How many hours are you glued to your desk because of an approve button? **The workflow bottlenecks live outside the model too.**
 
 The thing we're looking at today aimed squarely at that workflow side. [Orca](https://github.com/stablyai/orca) is an open-source tool from Stably, a YC-backed startup — and here's the odd part: the company **builds zero coding agents of its own.** It only builds the arena where other people's agents run — Claude Code, Codex, Cursor CLI, Copilot CLI, Gemini, OpenCode, thirty-plus in total. It calls itself not an IDE but an **ADE — Agent Development Environment.** A review in June pegged its GitHub stars at 7.7k; as of July 25 it's past 28k. Nearly 4x in a month and a half.
 
@@ -26,7 +26,7 @@ Orca's skeleton fits in three sentences. Fan a single prompt out to multiple age
 - **SSH worktrees** — run agents on a remote server or VPS while your laptop fans stay quiet
 - **Native GitHub and Linear integration**, WebGL-rendered terminals with unlimited splits, and CLI automation like `orca worktree create`
 
-MIT license, free. The revenue model is still hiding behind the "bring your own subscription" positioning. On results: there's a community report of a user going from 5–10 tasks a day to 30–50 by running a fleet — but that's a self-report from Discord, so [the same parenthesis we hung on the paper numbers in #38](/blog/38-tofu-white-box-harness/) belongs here too.
+MIT license, free. The revenue model is still hiding behind the "bring your own subscription" positioning. On results: there's a community report of a user going from 5–10 tasks a day to 30–50 by running a fleet — but that's a self-report from Discord, so [the same parenthesis we hung on the paper numbers in #38](/en/blog/38-tofu-white-box-harness/) belongs here too.
 
 ---
 
@@ -42,7 +42,7 @@ From the feature list alone you might shrug: "a terminal multiplexer with extras
 
 **Bottleneck 4 — agent babysitting wants to leave the desk.** The real rhythm of vibe coding is a loop of instruct → walk away → answer an approval request. There's no reason to stay at your desk, yet the approve button keeps you there. A phone app that pushes notifications and takes approve/reject decisions hit that nerve precisely — and the official iOS App Store launch in June was the trigger for the star surge.
 
-Notice what the four have in common: **none of them are about the agent's ability. All of them are about the day of the person driving the agents.** [#25 split the inner loop (help the agent work well) from the outer loop (help the human drive agents well)](/blog/25-loop-engineering/) — if #35 and #38 were the inner-loop war, Orca is the signal that the outer-loop war has started.
+Notice what the four have in common: **none of them are about the agent's ability. All of them are about the day of the person driving the agents.** [#25 split the inner loop (help the agent work well) from the outer loop (help the human drive agents well)](/en/blog/25-loop-engineering/) — if #35 and #38 were the inner-loop war, Orca is the signal that the outer-loop war has started.
 
 ---
 
@@ -64,11 +64,11 @@ So I'd call the IDE's fate not extinction but **demotion.** The editor steps dow
 
 Things to know before trying it.
 
-**First, your quota burns at N×.** Five agents in parallel means your subscription quota drains five times faster. Best-of-N isn't free — it's a trade where you buy quality at attempt-cost × N. [Per the lesson from #38](/blog/38-tofu-white-box-harness/): whether it's savings or spend, verify against the bill.
+**First, your quota burns at N×.** Five agents in parallel means your subscription quota drains five times faster. Best-of-N isn't free — it's a trade where you buy quality at attempt-cost × N. [Per the lesson from #38](/en/blog/38-tofu-white-box-harness/): whether it's savings or spend, verify against the bill.
 
 **Second, daily releases have rough edges.** The pattern reviewers describe is bugs appearing and getting fixed within about 24 hours. Memory usage runs around 250–800MB. And the mobile app is a remote control that needs the desktop running — not a standalone client.
 
-**Third, every productivity number is a self-report.** "30–50 tasks a day" is a community claim, not a controlled experiment. More tasks completed is not the same as more good code shipped — and the question of who reviews all that parallel output loops straight back to [the subject of #31](/blog/31-reviewing-ai-code/).
+**Third, every productivity number is a self-report.** "30–50 tasks a day" is a community claim, not a controlled experiment. More tasks completed is not the same as more good code shipped — and the question of who reviews all that parallel output loops straight back to [the subject of #31](/en/blog/31-reviewing-ai-code/).
 
 **Fourth, the recommendation splits.** If you're already orchestrating multiple CLI agents with shell scripts, this is worth replacing those scripts. If you're happy with one agent inside your editor, the consistent reviewer verdict is that Cursor or Windsurf still serves you better. Also, the name "Orca" is crowded — cloud security (Orca Security), autonomous shipping (Orca AI), even a Solana DEX — so add "stablyai" when you search.
 
@@ -78,7 +78,7 @@ Things to know before trying it.
 
 To sum up: the demand Orca proved is not "a smarter agent." It's **"a control tower for me, the person running several agents."** Worktree isolation, phone approvals, side-by-side comparison — none of it is model technology; it's all orchestration UX, and that UX alone produced 4x stars in six weeks.
 
-I read this as the natural next chapter of the harness thread. The moment coding agents themselves become a commodity — and thirty-plus of them being hot-swappable on the same board says we're already there — the value climbs to the management layer above. [#35 argued that the harness, unlike the model, is an asset that persists](/blog/35-harness-engineering/); by the same logic, when the agents change, what persists is the board you drive them from.
+I read this as the natural next chapter of the harness thread. The moment coding agents themselves become a commodity — and thirty-plus of them being hot-swappable on the same board says we're already there — the value climbs to the management layer above. [#35 argued that the harness, unlike the model, is an asset that persists](/en/blog/35-harness-engineering/); by the same logic, when the agents change, what persists is the board you drive them from.
 
 There's one more question to ask at the next tool announcement: **does this tool make the agent smarter, or does it organize the day of the person driving the agents?** The next model release can erase the former. The latter persists.
 

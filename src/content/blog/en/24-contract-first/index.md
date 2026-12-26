@@ -35,7 +35,7 @@ Stop and look at this for a second. The list of areas where AI is systematically
 
 **It's exactly "the information an API contract encodes."** Who's allowed to call this endpoint (authorization), which values can be null (boundaries), what comes back on bad input (validation/errors), what the screen receives when there's no data (states). Another study (Li et al., 2025) found that 43.1% of LLM-generated code is less robust than human code, and 90% of those robustness defects come from **missing conditional checks** (null checks, range checks). Even when all the tests pass.
 
-So the conclusion flips. AI taking over the typing doesn't make specs less important. **Because the gaps AI can't fill are precisely the ones a spec fills, the spec became more important, not less.** [Post #13](/blog/13-ai-ready-data/) argued that "when AI doesn't work, it's not the model's fault — it's the data." The same goes for code: hand the AI a fuzzy contract and you get a fuzzy result. Just as we had to make data AI-Ready, now it's the API contract's turn.
+So the conclusion flips. AI taking over the typing doesn't make specs less important. **Because the gaps AI can't fill are precisely the ones a spec fills, the spec became more important, not less.** [Post #13](/en/blog/13-ai-ready-data/) argued that "when AI doesn't work, it's not the model's fault — it's the data." The same goes for code: hand the AI a fuzzy contract and you get a fuzzy result. Just as we had to make data AI-Ready, now it's the API contract's turn.
 
 ---
 
@@ -43,13 +43,13 @@ So the conclusion flips. AI taking over the typing doesn't make specs less impor
 
 The shift is simple. The old way had BE write the code and the spec fall out of it (code-first). Flip that: **agree on the spec first, then generate code, mocks, and tests against it** (design-first, or contract-first). You treat the OpenAPI document not as "an artifact that pops out when implementation is done" but as "the reference the implementation must follow."
 
-What matters is that this isn't some idiosyncratic take of mine. It's a concrete piece of the broader push to redesign the development lifecycle itself ([Post #9](/blog/09-ai-dlc/)), and both industry and academia are moving the same way.
+What matters is that this isn't some idiosyncratic take of mine. It's a concrete piece of the broader push to redesign the development lifecycle itself ([Post #9](/en/blog/09-ai-dlc/)), and both industry and academia are moving the same way.
 
 - **Industry.** In Postman's State of the API survey, API-first adoption rose from 66% to 82% in two years. Fully API-first organizations grew to 25%. They recover from incidents faster and ship APIs faster.
 - **The AI discourse.** GitHub's Spec Kit nailed it in one line — **"moving from 'code is the source of truth' to 'intent is the source of truth.'"** The spec is "a contract for how your code should behave, and the source of truth your tools and AI agents use to generate, test, and validate code." OpenAI's Sean Grove puts it more sharply: **"code is a lossy projection from the specification,"** and 80–90% of the value lives not in code but in structured communication.
 - **Academia.** Evidence is piling up that the clearer the spec, types, and tests, the higher codegen accuracy. Self-planning lifted Pass@1 by up to 25.4% (arXiv:2303.06689); type-constrained generation cut compilation errors by more than half (PLDI 2025). And the line that most directly backs this post's angle — the fastest path to APIs agents can use isn't writing more code but writing better contracts, which **"shifts the bottleneck from code generation to specification quality"** (arXiv:2507.16044).
 
-The bottleneck framing should feel familiar. In [Post #22](/blog/22-recursive-self-improvement/) I wrote that execution (writing code) has become nearly free and the bottleneck moved to judgment. Contract-first collaboration is exactly that — nailing down the judgment *before any code, in one document.* It's the same place [#21](/blog/21-claude-fable-5/) landed when it said the prompt's job shifted from accelerator to brake — a contract is the strongest brake you can put on an AI.
+The bottleneck framing should feel familiar. In [Post #22](/en/blog/22-recursive-self-improvement/) I wrote that execution (writing code) has become nearly free and the bottleneck moved to judgment. Contract-first collaboration is exactly that — nailing down the judgment *before any code, in one document.* It's the same place [#21](/en/blog/21-claude-fable-5/) landed when it said the prompt's job shifted from accelerator to brake — a contract is the strongest brake you can put on an AI.
 
 It isn't even a new idea. Ian Robinson at ThoughtWorks formalized Consumer-Driven Contracts in 2006, and API-first predates that. The "agent-ready API" you hear about lately is the same lineage. Take apart an MCP tool definition and it's `name` + `description` + `inputSchema (JSON Schema)` — and OpenAPI's parameters and request bodies are JSON Schema too. **An agent's tool contract is a repackaging of the machine-readable contract OpenAPI has been doing for over a decade.** All that changed is the consumer reading the contract went from human to AI — and AI doesn't cut a fuzzy contract any slack.
 
@@ -98,7 +98,7 @@ The grounds are in the data. AI writes the syntax and the surface better than hu
 
 What's left to standardize comes down to four things — the OpenAPI Contract, mock data, common Error/Pagination/Nullability rules, and contract tests. Even running Kotlin Spring and FastAPI side by side, put the basis on the HTTP contract rather than the framework and it unifies.
 
-In [#22](/blog/22-recursive-self-improvement/) I wrote that execution became free and the bottleneck moved to judgment. Contract-first collaboration is the concrete way to nail that judgment down before the code. The core capability of the vibe-coding era isn't writing code fast — it's **designing a contract the AI and the team can both read without misunderstanding.** It's the most practical conclusion of the thread running since [#11](/blog/11-cognitive-debt-and-agentic-coding/) on cognitive debt.
+In [#22](/en/blog/22-recursive-self-improvement/) I wrote that execution became free and the bottleneck moved to judgment. Contract-first collaboration is the concrete way to nail that judgment down before the code. The core capability of the vibe-coding era isn't writing code fast — it's **designing a contract the AI and the team can both read without misunderstanding.** It's the most practical conclusion of the thread running since [#11](/en/blog/11-cognitive-debt-and-agentic-coding/) on cognitive debt.
 
 ---
 
